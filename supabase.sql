@@ -16,6 +16,7 @@ create table if not exists public.status (
 
 -- 3) Diz se quem está logado é da equipe.
 --    Usa a identidade do GitHub registrada no login (a pessoa não consegue alterá-la).
+--    Na tabela "equipe" vale o usuário do GitHub ou o e-mail principal da conta GitHub.
 create or replace function public.sou_da_equipe()
 returns boolean
 language sql
@@ -26,7 +27,7 @@ as $$
   select exists (
     select 1
     from auth.identities i
-    join public.equipe e on lower(e.github) = lower(i.identity_data->>'user_name')
+    join public.equipe e on lower(e.github) in (lower(i.identity_data->>'user_name'), lower(i.identity_data->>'email'))
     where i.user_id = auth.uid() and i.provider = 'github'
   );
 $$;
@@ -48,8 +49,9 @@ do $$ begin
   alter publication supabase_realtime add table public.status;
 exception when duplicate_object then null; end $$;
 
--- 6) Libere as pessoas da equipe (acrescente os usuários do GitHub de vocês, um por linha)
+-- 6) Libere as pessoas da equipe: usuário do GitHub ou e-mail principal da conta GitHub, um por linha
 insert into public.equipe (github) values
   ('fabriciogomesbr01-hue')
   -- ,('usuario-de-outra-pessoa')
+  -- ,('pessoa@empresa.com.br')
 on conflict do nothing;
