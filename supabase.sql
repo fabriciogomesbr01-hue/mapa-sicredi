@@ -48,7 +48,8 @@ do $$ begin
   alter publication supabase_realtime add table public.status;
 exception when duplicate_object then null; end $$;
 
--- 6) Libere as pessoas da equipe (troque pelos usuários do GitHub de vocês)
+-- 6) Libere as pessoas da equipe (acrescente os usuários do GitHub de vocês, um por linha)
 insert into public.equipe (github) values
-  ('SEU_USUARIO_GITHUB')
+  ('fabriciogomesbr01-hue')
+  -- ,('usuario-de-outra-pessoa')
 on conflict do nothing;
