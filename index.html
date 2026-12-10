@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa comercial Sicredi</title>
+<meta name="claude:search" content="Painel comercial com mapa do Brasil e lista das cooperativas Sicredi, cada uma marcada pelo estágio de relacionamento: cliente, reunião feita, em contato ou sem contato. A equipe clica numa cooperativa para mudar o status, registrar as pessoas de contato com cargo e LinkedIn, e anotar o próximo passo. Funciona como um funil de vendas ou CRM simples em formato de mapa.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a sales desk's working map, calm and exact; the number of clients is the headline.
+   IDEA: a campaign wall map with coloured pins, plus the ledger behind it.
+   PICTURE: Brazil drawn state by state, one pin per Sicredi coloured by stage; a stacked funnel bar above.
+   COLOUR and TYPE: Assertiva's deep navy and emerald, sky as support, amber for "em contato"; Outfit titles, Manrope body.
+   LAYOUT: navy header with title and funnel, map left with the selected cooperative's card right, list as a second view. */
+:root{color-scheme:light dark;
+ --navy:oklch(17% .04 258);--navy2:oklch(23% .045 258);--green:oklch(74% .18 155);--sky:oklch(70% .13 245);
+ --bg:light-dark(oklch(98% .005 250),var(--navy));--ink:light-dark(oklch(20% .04 258),oklch(97% .01 250));--mute:light-dark(oklch(48% .03 258),oklch(72% .03 255));
+ --line:light-dark(oklch(90% .012 255),oklch(100% 0 0/.1));--card:light-dark(#ffffff,var(--navy2));--land:light-dark(oklch(91% .015 255),oklch(30% .045 258));--landline:light-dark(#ffffff,var(--navy));
+ --on:light-dark(oklch(84% .07 245),oklch(40% .08 245));
+ --cli:light-dark(oklch(60% .16 155),var(--green));--reu:var(--sky);--con:oklch(80% .15 75);--sem:light-dark(oklch(76% .02 255),oklch(45% .03 258))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:Outfit,Manrope,system-ui,sans-serif}
+h1{font-size:clamp(30px,4.4vw,50px);line-height:1.05;margin:0 0 8px;font-weight:700;text-wrap:balance}
+.hero{background:radial-gradient(45% 80% at 95% 0%,oklch(74% .18 155/.28),transparent),radial-gradient(40% 90% at 0% 100%,oklch(70% .13 245/.22),transparent),var(--navy);color:oklch(97% .01 250);color-scheme:dark}
+.hero .wrap{padding-block:clamp(4px,1vw,12px)}
+.brand{margin:0 0 10px;font-size:14px;font-weight:700;color:var(--green)}
+.sub{color:oklch(80% .03 255);margin:0 0 20px;max-width:70ch}
+.hero .chip{background:oklch(100% 0 0/.06);border-color:oklch(100% 0 0/.16);color:inherit}
+.hero .chip[aria-pressed=true]{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.top .brand{margin:0}
+.auth{display:flex;align-items:center;gap:10px}
+.gh{display:inline-flex;align-items:center;gap:8px;font:inherit;font-weight:700;font-size:15px;border:0;border-radius:10px;padding:10px 16px;min-height:44px;background:#fff;color:var(--navy);cursor:pointer}
+.ghost{font:inherit;font-size:14px;font-weight:600;border:1px solid oklch(100% 0 0/.25);background:transparent;color:inherit;border-radius:10px;padding:8px 14px;min-height:40px;cursor:pointer}
+.who-me{font-weight:700;color:var(--green)}
+.herogrid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center}
+.ring{position:relative;width:148px;height:148px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring-bg{fill:none;stroke:oklch(100% 0 0/.12);stroke-width:12}
+.ring-fg{fill:none;stroke:var(--green);stroke-width:12;stroke-linecap:round;stroke-dasharray:0 400;transition:stroke-dasharray .6s}
+.ring-txt{position:absolute;inset:0;display:grid;place-content:center;text-align:center;line-height:1.15}
+.ring-txt b{font-family:Outfit,sans-serif;font-size:34px}.ring-txt span{font-size:12px;color:oklch(80% .03 255)}
+.foot{font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-block:20px}
+.pin.cli{filter:drop-shadow(0 0 4px oklch(74% .18 155/.8))}
+@media(max-width:600px){.herogrid{grid-template-columns:1fr}.ring{width:120px;height:120px}}
+.funnel{display:flex;height:16px;border-radius:8px;overflow:hidden;background:oklch(100% 0 0/.12)}
+.funnel span{display:block;height:100%;transition:width .4s}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer;min-height:40px}
+.chip b{font-size:16px}
+.chip[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;display:inline-block}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:20px 0 14px}
+.tabs{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.tabs a{padding:9px 18px;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+.tabs a[aria-current=page]{background:var(--ink);color:var(--bg)}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-height:44px}
+input[type=search]{flex:1 1 220px}
+:focus-visible{outline:3px solid var(--reu);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:start}
+.mapbox{position:relative;background:var(--card);border-radius:16px;padding:8px}
+.mapbox svg{width:100%;height:auto;display:block;aspect-ratio:770/790}
+.zoom{position:absolute;top:12px;left:12px;display:flex;flex-wrap:wrap;gap:6px}
+.zoom button{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 10px;cursor:pointer;min-height:34px}
+.zoom button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.st path{fill:var(--land);stroke:var(--landline);stroke-width:1.2;vector-effect:non-scaling-stroke}
+.pin{cursor:pointer;stroke:var(--bg);vector-effect:non-scaling-stroke;stroke-width:1.5}
+.pin.sel{stroke:var(--ink);stroke-width:3}
+.pin.dim{opacity:.15}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 10px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-130%);display:none}
+.panel{background:var(--card);border-radius:16px;padding:20px}
+.panel h2{font-size:24px;line-height:1.15;margin:0 0 4px}
+.panel h3{font-size:16px;margin:22px 0 10px}
+.meta{color:var(--mute);font-size:14px;margin:0}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;font-size:14px;margin:14px 0}
+.kv dt{color:var(--mute)}.kv dd{margin:0;overflow-wrap:anywhere}
+.stages{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stages button{display:flex;align-items:center;gap:8px;font:inherit;font-size:15px;font-weight:600;text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px 12px;min-height:44px;cursor:pointer}
+.stages button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
+.panel input,.panel textarea{width:100%}
+textarea{min-height:96px;resize:vertical}
+.small{font-size:13px;color:var(--mute);margin:8px 0 0}
+.rows{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.row .f{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--line)}
+.row .f span{height:100%}
+.row b{font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--card)}
+td select{min-height:38px;padding:6px 8px;font-size:14px}
+td.n{font-weight:600}
+.empty{padding:28px;text-align:center;color:var(--mute)}
+a{color:light-dark(oklch(45% .14 245),var(--sky))}
+.st path.on{fill:var(--on)}
+.people{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.people li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.people .who{font-weight:700;overflow-wrap:anywhere}.people .role{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.people .acts{display:flex;gap:6px;align-items:center;grid-row:span 2}
+.icon{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 10px;min-height:34px;cursor:pointer;text-decoration:none}
+.addp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.addp input{min-height:42px}.addp .full{grid-column:1/-1}
+.primary{font:inherit;font-weight:700;border:0;border-radius:10px;padding:10px 16px;min-height:44px;background:light-dark(oklch(60% .16 155),var(--green));color:var(--navy);cursor:pointer}
+.warn{background:oklch(80% .15 75/.18);border-radius:10px;padding:10px 12px;font-size:14px;margin:12px 0 0}
+.sync{display:inline-flex;align-items:center;gap:8px}.sync::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--sem)}
+.sync.ok::before{background:var(--cli)}.sync.bad::before{background:oklch(65% .2 25)}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+.hide{display:none!important}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.stages{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.funnel span{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band hero"><div class="wrap">
+  <div class="top"><p class="brand">Assertiva · Comercial</p><div class="auth" id="auth"></div></div>
+  <div class="herogrid">
+    <div>
+      <h1 id="title">Mapa comercial Sicredi</h1>
+      <p class="sub" id="sub">Todas as cooperativas, centrais e a Confederação Sicredi registradas no Banco Central, por estágio de relacionamento.</p>
+    </div>
+    <div class="ring" aria-hidden="true"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" class="ring-bg"/><circle cx="60" cy="60" r="50" class="ring-fg" id="ringfg"/></svg><div class="ring-txt"><b id="ringpct">0%</b><span>da carteira<br>Sicredi</span></div></div>
+  </div>
+  <div class="funnel" id="funnel" aria-hidden="true"></div>
+  <div class="legend" id="legend"></div>
+</div></header>
+<section class="band"><div class="wrap">
+
+  <div class="bar">
+    <nav class="tabs" aria-label="Visualização"><a href="#mapa" id="t-mapa">Mapa</a><a href="#lista" id="t-lista">Lista</a></nav>
+    <input type="search" id="q" placeholder="Buscar por nome, cidade ou CNPJ" aria-label="Buscar">
+    <select id="fc" aria-label="Central"><option value="">Todas as centrais</option></select>
+    <select id="fu" aria-label="Estado"><option value="">Todos os estados</option></select>
+  </div>
+
+  <div id="v-mapa" class="grid">
+    <div class="mapbox">
+      <svg id="map" viewBox="0 0 770 790" role="img" aria-label="Mapa do Brasil com as cooperativas Sicredi"><g class="st" id="states"></g><g id="pins"></g></svg>
+      <div class="zoom" id="zoom"></div>
+      <div class="tip" id="tip"></div>
+    </div>
+    <aside class="panel" id="panel"></aside>
+  </div>
+
+  <div id="v-lista" class="hide">
+    <div class="scroll"><table class="stack"><thead><tr><th>Status</th><th>Cooperativa</th><th>Central</th><th>Sede</th><th>Estados</th><th>Contatos</th><th>CNPJ</th><th>LinkedIn</th></tr></thead><tbody id="tb"></tbody></table></div>
+    <p class="empty hide" id="empty">Nenhuma cooperativa com esses filtros.</p>
+  </div>
+  <p class="note sync" id="sync">Conectando aos dados da equipe…</p>
+</div></section>
+
+<footer class="band foot"><div class="wrap">Fonte das cooperativas: Banco Central do Brasil (Relação de Instituições em Funcionamento). Coordenadas: sede de cada cooperativa. Uso interno da equipe comercial Assertiva.</div></footer>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="data.js"></script>
+<script>
+{
+const ST=[
+ {k:'cli',l:'Cliente',c:'var(--cli)'},
+ {k:'reu',l:'Reunião feita',c:'var(--reu)'},
+ {k:'con',l:'Em contato',c:'var(--con)',h:'Já falamos com alguém, sem reunião'},
+ {k:'sem',l:'Sem contato',c:'var(--sem)'}];
+const SM=Object.fromEntries(ST.map(s=>[s.k,s]));
+const ZOOMS=[['Brasil','0 0 770 790'],['Sul','300 540 240 250'],['Sudeste e Centro-Oeste','240 240 440 380'],['Nordeste','470 110 300 380'],['Norte','0 0 560 400']];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const data={};               // id -> {st, pessoa, nota, em, por}
+let db=null,sel=null,fStage='',vb=ZOOMS[0][1];
+const stOf=id=>(data[id]&&SM[data[id].st])?data[id].st:'sem';
+let canWrite=null;   // null = not told yet
+const people=id=>{const d=data[id]||{};if(Array.isArray(d.contatos))return d.contatos.filter(p=>p&&typeof p==='object');return d.pessoa?[{nome:String(d.pessoa),cargo:'',li:''}]:[]};
+const safeUrl=u=>/^https:\/\//i.test(String(u||''))?String(u):'';
+function setSync(msg,cls){const s=$('sync');s.textContent=msg;s.className='note sync'+(cls?' '+cls:'')}
+
+// filters
+const centrais=[...new Set(COOPS.map(c=>c.c).filter(Boolean))].sort();
+$('fc').insertAdjacentHTML('beforeend',centrais.map(c=>`<option>${esc(c)}</option>`).join('')+'<option value="-">Centrais e Confederação</option>');
+const ufs=[...new Set(COOPS.flatMap(c=>c.e.split(', ')))].sort();
+$('fu').insertAdjacentHTML('beforeend',ufs.map(u=>`<option>${esc(u)}</option>`).join(''));
+const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+function match(c){
+  const q=norm($('q').value.trim()),fc=$('fc').value,fu=$('fu').value;
+  if(fStage&&stOf(c.id)!==fStage)return false;
+  if(fc==='-'?c.t==='Cooperativa singular':fc&&c.c!==fc)return false;
+  if(fu&&!c.e.split(', ').includes(fu))return false;
+  if(q&&!norm(c.n+' '+c.s+' '+c.cnpj.replace(/\D/g,'')+' '+c.cnpj+' '+people(c.id).map(p=>p.nome+' '+p.cargo).join(' ')).includes(q))return false;
+  return true;
+}
+
+// static map
+$('states').innerHTML=STATES.map(s=>`<path d="${s.d}" data-uf="${esc(s.uf)}"><title>${esc(s.uf)}</title></path>`).join('');
+function renderStates(){
+  const c=sel&&COOPS.find(x=>x.id===sel),on=new Set(c?c.e.split(', '):$('fu').value?[$('fu').value]:[]);
+  for(const p of $('states').children)p.classList.toggle('on',on.has(p.dataset.uf));
+}
+$('zoom').innerHTML=ZOOMS.map(([l,v],i)=>`<button type="button" data-v="${v}" aria-pressed="${i===0}">${l}</button>`).join('');
+$('zoom').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;vb=b.dataset.v;for(const x of $('zoom').children)x.setAttribute('aria-pressed',x===b);$('map').setAttribute('viewBox',vb);renderPins()});
+
+function renderSummary(){
+  const n=COOPS.length,cnt={cli:0,reu:0,con:0,sem:0};
+  COOPS.forEach(c=>cnt[stOf(c.id)]++);
+  $('title').textContent=`${cnt.cli} de ${n} Sicredis já são clientes`;
+  $('sub').textContent=`${cnt.reu} com reunião feita, ${cnt.con} em contato e ${cnt.sem} ainda sem contato. Clique numa cooperativa no mapa ou na lista para atualizar.`;
+  const pct=Math.round(cnt.cli/n*100),C=2*Math.PI*50;
+  $('ringpct').textContent=pct+'%';$('ringfg').style.strokeDasharray=`${C*cnt.cli/n} ${C}`;
+  $('funnel').innerHTML=ST.map(s=>`<span style="width:${cnt[s.k]/n*100}%;background:${s.c}"></span>`).join('');
+  $('legend').innerHTML=ST.map(s=>`<button type="button" class="chip" data-k="${s.k}" aria-pressed="${fStage===s.k}"${s.h?` title="${esc(s.h)}"`:''}><span class="dot" style="background:${s.c}"></span>${s.l} <b>${cnt[s.k]}</b></button>`).join('');
+}
+$('legend').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;fStage=fStage===b.dataset.k?'':b.dataset.k;render()});
+
+function renderPins(){
+  renderStates();
+  const w=+vb.split(' ')[2],r=Math.max(3.2,7*w/770);
+  const order=['sem','con','reu','cli'];
+  const list=[...COOPS].sort((a,b)=>order.indexOf(stOf(a.id))-order.indexOf(stOf(b.id)));
+  $('pins').innerHTML=list.map(c=>{const m=match(c);return `<circle class="pin ${stOf(c.id)}${c.id===sel?' sel':''}${m?'':' dim'}" data-id="${c.id}" cx="${c.x}" cy="${c.y}" r="${c.id===sel?r*1.5:r}" fill="${SM[stOf(c.id)].c}"></circle>`}).join('');
+}
+const pinsEl=$('pins'),tip=$('tip');
+pinsEl.addEventListener('click',e=>{const p=e.target.closest('.pin');if(p)select(p.dataset.id)});
+pinsEl.addEventListener('mousemove',e=>{const p=e.target.closest('.pin');if(!p){tip.style.display='none';return}
+  const c=COOPS.find(x=>x.id===p.dataset.id),box=$('map').parentNode.getBoundingClientRect();
+  tip.textContent=`${c.n} · ${SM[stOf(c.id)].l}`;tip.style.left=(e.clientX-box.left)+'px';tip.style.top=(e.clientY-box.top)+'px';tip.style.display='block'});
+pinsEl.addEventListener('mouseleave',()=>tip.style.display='none');
+
+function centralChart(){
+  const groups=[...centrais.map(c=>[c,COOPS.filter(x=>x.c===c)]),['Centrais e Confederação',COOPS.filter(x=>!x.c||x.t!=='Cooperativa singular')]];
+  return `<h2>Por central</h2><p class="meta">Escolha uma cooperativa no mapa para ver os detalhes e mudar o status.</p><h3>Cooperativas por estágio</h3><div class="rows">${groups.map(([g,l])=>{
+    const cnt={};ST.forEach(s=>cnt[s.k]=l.filter(x=>stOf(x.id)===s.k).length);
+    return `<div class="row"><span>${esc(g.replace('Central Sicredi ',''))}</span><span class="f">${ST.map(s=>`<span style="width:${l.length?cnt[s.k]/l.length*100:0}%;background:${s.c}"></span>`).join('')}</span><b title="clientes de total">${cnt.cli}/${l.length}</b></div>`}).join('')}</div><p class="small">O número à direita mostra clientes do total de cada grupo.</p>`;
+}
+function fmtWhen(ms){if(!ms)return '';const d=new Date(ms);return d.toLocaleDateString('pt-BR')+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
+async function renderPanel(){
+  const p=$('panel');
+  if(!sel){p.innerHTML=centralChart();return}
+  const c=COOPS.find(x=>x.id===sel),d=data[sel]||{},s=stOf(sel);
+  p.innerHTML=`<p class="meta">${esc(c.t)}${c.c?' · '+esc(c.c):''}</p><h2>${esc(c.n)}</h2>
+   <dl class="kv"><dt>Sede</dt><dd>${esc(c.s)}</dd><dt>Atuação</dt><dd>${esc(c.e)}</dd><dt>CNPJ</dt><dd>${esc(c.cnpj)}</dd>
+   <dt>LinkedIn</dt><dd>${/^https:\/\//.test(c.li)?`<a href="${esc(c.li)}" target="_blank" rel="noopener">Abrir página</a>`:'Não encontrado'}</dd></dl>
+   <h3>Estágio</h3><div class="stages">${ST.map(x=>`<button type="button" data-k="${x.k}" aria-pressed="${x.k===s}"><span class="dot" style="background:${x.c}"></span>${x.l}</button>`).join('')}</div>
+   ${canWrite===false?`<p class="warn">${me?'Seu usuário ainda não foi liberado para editar.':'Entre com GitHub (no topo da página) para registrar estágios e contatos.'}</p>`:''}
+   <h3>Pessoas com quem falamos</h3>
+   ${s==='con'&&!people(sel).length?'<p class="warn">Em contato: adicione quem são as pessoas de lá.</p>':''}
+   <ul class="people" id="plist"></ul>
+   <form class="addp" id="addp">
+     <input id="pn" placeholder="Nome" aria-label="Nome do contato" required>
+     <input id="pc" placeholder="Cargo" aria-label="Cargo do contato">
+     <input id="pl" class="full" inputmode="url" autocomplete="off" placeholder="Link do LinkedIn (https://…)" aria-label="LinkedIn do contato">
+     <input id="pt" class="full" placeholder="Telefone ou e-mail (opcional)" aria-label="Telefone ou e-mail do contato">
+     <button class="primary full" type="submit">Adicionar contato</button>
+   </form>
+   <label for="nota">Anotações e próximo passo</label><textarea id="nota" placeholder="Ex.: reunião marcada para dia 15 com a diretoria"></textarea>
+   <p class="small" id="upd"></p>
+   <p class="small"><button type="button" class="chip" id="close">Voltar ao resumo por central</button></p>`;
+  $('nota').value=d.nota||'';
+  const ps=people(sel);
+  $('plist').innerHTML=ps.map((x,i)=>`<li><span class="who">${esc(x.nome)}</span><span class="acts">${safeUrl(x.li)?`<a class="icon" href="${esc(safeUrl(x.li))}" target="_blank" rel="noopener">LinkedIn</a>`:''}<button type="button" class="icon" data-rm="${i}" aria-label="Remover ${esc(x.nome)}">Remover</button></span><span class="role">${esc([x.cargo,x.tel].filter(Boolean).join(' · '))}</span></li>`).join('');
+  $('plist').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;const l=people(sel).slice();l.splice(+b.dataset.rm,1);save({contatos:l})});
+  $('addp').addEventListener('submit',e=>{e.preventDefault();const nome=$('pn').value.trim();if(!nome)return;
+    let li=$('pl').value.trim();if(li&&!/^https?:\/\//i.test(li))li='https://'+li;li=li.replace(/^http:/i,'https:');
+    save({contatos:[...people(sel),{nome,cargo:$('pc').value.trim(),li,tel:$('pt').value.trim()}]})});
+  if(canWrite===false)p.querySelectorAll('button:not(#close),input,textarea').forEach(x=>x.disabled=true);
+  p.querySelector('.stages').addEventListener('click',e=>{const b=e.target.closest('button');if(b)save({st:b.dataset.k})});
+  $('nota').addEventListener('change',e=>save({nota:e.target.value.trim()}));
+  $('close').addEventListener('click',()=>{sel=null;render()});
+  if(d.em&&$('upd'))$('upd').textContent='Atualizado em '+fmtWhen(d.em)+(d.por?' por @'+d.por:'');
+}
+function renderList(){
+  const rows=COOPS.filter(match).sort((a,b)=>a.n.localeCompare(b.n,'pt'));
+  $('empty').classList.toggle('hide',rows.length>0);
+  $('tb').innerHTML=rows.map(c=>{const s=stOf(c.id);return `<tr data-id="${c.id}">
+   <td><select data-id="${c.id}" aria-label="Status de ${esc(c.n)}" style="border-left:6px solid ${SM[s].c}">${ST.map(x=>`<option value="${x.k}"${x.k===s?' selected':''}>${x.l}</option>`).join('')}</select></td>
+   <td class="n">${esc(c.n)}</td><td>${esc((c.c||'—').replace('Central Sicredi ',''))}</td><td>${esc(c.s)}</td><td>${esc(c.e)}</td><td>${esc(people(c.id).map(p=>p.nome).join(', '))}</td>
+   <td style="white-space:nowrap">${esc(c.cnpj)}</td><td>${/^https:\/\//.test(c.li)?`<a href="${esc(c.li)}" target="_blank" rel="noopener">LinkedIn</a>`:'—'}</td></tr>`}).join('');
+}
+$('tb').addEventListener('change',e=>{const s=e.target.closest('select');if(s){sel=s.dataset.id;save({st:s.value})}});
+$('tb').addEventListener('click',e=>{if(e.target.closest('select,a'))return;const tr=e.target.closest('tr');if(tr){select(tr.dataset.id);location.hash='mapa'}});
+
+function select(id){sel=id;render();if(innerWidth<900)$('panel').scrollIntoView({behavior:'smooth',block:'start'})}
+function render(){renderSummary();renderPins();renderList();renderPanel()}
+['q','fc','fu'].forEach(id=>$(id).addEventListener('input',()=>{renderPins();renderList()}));
+
+function route(){const v=location.hash==='#lista'?'lista':'mapa';
+  $('v-mapa').classList.toggle('hide',v!=='mapa');$('v-lista').classList.toggle('hide',v!=='lista');
+  $('t-mapa').setAttribute('aria-current',v==='mapa'?'page':'false');$('t-lista').setAttribute('aria-current',v==='lista'?'page':'false')}
+addEventListener('hashchange',route);route();
+
+// ---------- storage: Supabase (login GitHub) when configured, otherwise this browser only ----------
+const CFG=window.CONFIG||{};
+const LKEY='mapa-sicredi-status-v1';
+let mode='local',me='';
+function loadLocal(){try{const v=JSON.parse(localStorage.getItem(LKEY)||'{}');if(v&&typeof v==='object')for(const k in v)data[k]=v[k]}catch(e){}}
+function saveLocal(){try{localStorage.setItem(LKEY,JSON.stringify(data));return true}catch(e){return false}}
+function softRender(){const a=document.activeElement;if(a&&$('panel').contains(a)&&/^(INPUT|TEXTAREA)$/.test(a.tagName)){renderSummary();renderPins();renderList()}else render()}
+function authBar(){
+  const b=$('auth');if(!b)return;
+  if(mode==='local'){b.innerHTML='';return}
+  b.innerHTML=me?`<span class="who-me">@${esc(me)}</span><button type="button" class="ghost" id="logout">Sair</button>`:`<button type="button" class="gh" id="login"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>Entrar com GitHub</button>`;
+  $('login')?.addEventListener('click',()=>db.auth.signInWithOAuth({provider:'github',options:{redirectTo:location.origin+location.pathname}}));
+  $('logout')?.addEventListener('click',async()=>{await db.auth.signOut();location.reload()});
+}
+async function save(patch){
+  const id=sel;if(!id)return;
+  if(mode==='cloud'&&!me){setSync('Entre com GitHub para salvar alterações.','bad');return}
+  const prev=data[id];
+  const next={st:'sem',nota:'',...(prev||{}),contatos:people(id),...patch,em:Date.now()};
+  delete next.pessoa;if(me)next.por=me;
+  data[id]=next;render();
+  if(mode==='local'){const ok=saveLocal();setSync(ok?'Salvo neste navegador (modo local: a equipe não vê).':'Não foi possível salvar neste navegador.',ok?'ok':'bad');return}
+  setSync('Salvando…');
+  const {error}=await db.from('status').upsert({id,data:next,updated_by:me,updated_at:new Date().toISOString()});
+  if(error){if(prev)data[id]=prev;else delete data[id];render();
+    setSync('Não foi possível salvar: seu usuário do GitHub talvez não esteja liberado na equipe. A alteração foi desfeita.','bad')}
+  else setSync('Salvo para toda a equipe às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'.','ok');
+}
+async function loadCloud(){
+  const {data:rows,error}=await db.from('status').select('id,data');
+  if(error){setSync('Não foi possível carregar os dados da equipe.','bad');return}
+  for(const k of Object.keys(data))delete data[k];
+  (rows||[]).forEach(r=>{if(r&&r.data&&typeof r.data==='object')data[r.id]={...r.data}});
+  if(!rows||!rows.length){
+    const {data:ok}=await db.rpc('sou_da_equipe');
+    if(ok===false){setSync('Seu usuário @'+me+' ainda não foi liberado. Peça para incluírem você na tabela "equipe".','bad');canWrite=false;render();return}
+  }
+  canWrite=null;setSync('Conectado como @'+me+'. Status compartilhados com a equipe, salvos na hora.','ok');softRender();
+}
+
+render();
+(async()=>{
+  if(!CFG.supabaseUrl||!CFG.supabaseAnonKey||!window.supabase){
+    mode='local';loadLocal();render();
+    setSync('Modo local: os status ficam salvos só neste navegador. Configure o Supabase (config.js) para compartilhar com a equipe.');return}
+  mode='cloud';
+  db=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey);
+  const {data:{session}}=await db.auth.getSession();
+  const u=session&&session.user;
+  me=u?(u.user_metadata&&(u.user_metadata.user_name||u.user_metadata.preferred_username))||'':'';
+  authBar();
+  if(!u){canWrite=false;render();setSync('Entre com GitHub para ver e atualizar os status da equipe.');return}
+  await loadCloud();
+  db.channel('status-changes').on('postgres_changes',{event:'*',schema:'public',table:'status'},p=>{
+    const r=p.new&&p.new.id?p.new:null;if(r&&r.data)data[r.id]={...r.data};else if(p.old&&p.old.id)delete data[p.old.id];softRender();
+  }).subscribe();
+})();
+}
+</script>
+</body>
+</html>
