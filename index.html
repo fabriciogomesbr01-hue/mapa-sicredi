@@ -68,10 +68,26 @@ input[type=search]{flex:1 1 220px}
 .zoom{position:absolute;top:12px;left:12px;display:flex;flex-wrap:wrap;gap:6px}
 .zoom button{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 10px;cursor:pointer;min-height:34px}
 .zoom button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.st path{fill:var(--land);stroke:var(--landline);stroke-width:1.2;vector-effect:non-scaling-stroke}
-.pin{cursor:pointer;stroke:var(--bg);vector-effect:non-scaling-stroke;stroke-width:1.5}
+.st path{fill:var(--land);stroke:var(--landline);stroke-width:1.2;vector-effect:non-scaling-stroke;transition:fill .4s,filter .25s}
+.st path:hover{filter:brightness(1.22)}
+.pin{cursor:pointer;stroke:var(--bg);vector-effect:non-scaling-stroke;stroke-width:1.5;transform-box:fill-box;transform-origin:center;transition:transform .2s cubic-bezier(.3,1.5,.5,1),opacity .35s}
+.pin:hover{transform:scale(1.6)}
 .pin.sel{stroke:var(--ink);stroke-width:3}
 .pin.dim{opacity:.15}
+.pulse{fill:none;stroke-width:2;vector-effect:non-scaling-stroke;pointer-events:none;transform-box:fill-box;transform-origin:center;animation:pulse 2.6s cubic-bezier(.2,.6,.3,1) infinite}
+.pulse.sel{stroke-width:2.5;animation-duration:1.6s}
+@keyframes pulse{from{transform:scale(1);opacity:.85}to{transform:scale(3.4);opacity:0}}
+#map.intro .st path{animation:stIn .9s cubic-bezier(.2,.7,.3,1) both;animation-delay:var(--d)}
+@keyframes stIn{from{opacity:0;transform:translateY(8px)}}
+#map.intro .pin{animation:pinIn .55s cubic-bezier(.3,1.6,.5,1) both;animation-delay:var(--d)}
+.pulse{animation-delay:var(--pd,0ms)}
+#map.intro .pulse{visibility:hidden}
+@keyframes pinIn{from{transform:scale(0);opacity:0}}
+.mapbox{overflow:hidden}
+.mapbox::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(60% 50% at 55% 60%,oklch(74% .18 155/.10),transparent 70%);animation:glow 8s ease-in-out infinite alternate}
+@keyframes glow{to{opacity:.4;transform:scale(1.08)}}
+.tip{transition:opacity .15s}
+@media(prefers-reduced-motion:reduce){.pulse,#map.intro .st path,#map.intro .pin,.mapbox::before{animation:none}.pin,.st path{transition:none}}
 .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 10px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-130%);display:none}
 .panel{background:var(--card);border-radius:16px;padding:20px}
 .panel h2{font-size:24px;line-height:1.15;margin:0 0 4px}
@@ -144,7 +160,7 @@ a{color:light-dark(oklch(45% .14 245),var(--sky))}
 
   <div id="v-mapa" class="grid">
     <div class="mapbox">
-      <svg id="map" viewBox="0 0 770 790" role="img" aria-label="Mapa do Brasil com as cooperativas Sicredi"><g class="st" id="states"></g><g id="pins"></g></svg>
+      <svg id="map" viewBox="0 0 770 790" role="img" aria-label="Mapa do Brasil com as cooperativas Sicredi"><g class="st" id="states"></g><g id="fx"></g><g id="pins"></g></svg>
       <div class="zoom" id="zoom"></div>
       <div class="tip" id="tip"></div>
     </div>
@@ -197,13 +213,34 @@ function match(c){
 }
 
 // static map
-$('states').innerHTML=STATES.map(s=>`<path d="${s.d}" data-uf="${esc(s.uf)}"><title>${esc(s.uf)}</title></path>`).join('');
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,T0=performance.now(),INTRO=1900;
+const since=()=>performance.now()-T0;
+if(!RM){$('map').classList.add('intro');setTimeout(()=>$('map').classList.remove('intro'),INTRO+900)}
+$('states').innerHTML=STATES.map((s,i)=>`<path d="${s.d}" data-uf="${esc(s.uf)}" style="--d:${i*28}ms"><title>${esc(s.uf)}</title></path>`).join('');
 function renderStates(){
   const c=sel&&COOPS.find(x=>x.id===sel),on=new Set(c?c.e.split(', '):$('fu').value?[$('fu').value]:[]);
   for(const p of $('states').children)p.classList.toggle('on',on.has(p.dataset.uf));
 }
 $('zoom').innerHTML=ZOOMS.map(([l,v],i)=>`<button type="button" data-v="${v}" aria-pressed="${i===0}">${l}</button>`).join('');
-$('zoom').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;vb=b.dataset.v;for(const x of $('zoom').children)x.setAttribute('aria-pressed',x===b);$('map').setAttribute('viewBox',vb);renderPins()});
+const pinR=v=>Math.max(3.2,7*(+String(v).split(' ')[2])/770);
+let zoomAnim=0;
+function zoomTo(to){
+  cancelAnimationFrame(zoomAnim);
+  const a=$('map').getAttribute('viewBox').split(' ').map(Number),b=to.split(' ').map(Number);
+  vb=to;
+  if(RM){$('map').setAttribute('viewBox',to);renderPins();return}
+  const t0=performance.now(),D=750,ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+  const step=now=>{
+    const t=Math.min(1,(now-t0)/D),k=ease(t),cur=a.map((x,i)=>x+(b[i]-x)*k);
+    $('map').setAttribute('viewBox',cur.join(' '));
+    const r=pinR(cur.join(' '));
+    for(const p of $('pins').children)p.setAttribute('r',p.classList.contains('sel')?r*1.5:r);
+    for(const p of $('fx').children)p.setAttribute('r',p.classList.contains('sel')?r*1.5:r);
+    if(t<1)zoomAnim=requestAnimationFrame(step);else renderPins();
+  };
+  zoomAnim=requestAnimationFrame(step);
+}
+$('zoom').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const x of $('zoom').children)x.setAttribute('aria-pressed',x===b);zoomTo(b.dataset.v)});
 
 function renderSummary(){
   const n=COOPS.length,cnt={cli:0,reu:0,con:0,sem:0};
@@ -219,10 +256,15 @@ $('legend').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b
 
 function renderPins(){
   renderStates();
-  const w=+vb.split(' ')[2],r=Math.max(3.2,7*w/770);
+  const r=pinR(vb);
   const order=['sem','con','reu','cli'];
   const list=[...COOPS].sort((a,b)=>order.indexOf(stOf(a.id))-order.indexOf(stOf(b.id)));
-  $('pins').innerHTML=list.map(c=>{const m=match(c);return `<circle class="pin ${stOf(c.id)}${c.id===sel?' sel':''}${m?'':' dim'}" data-id="${c.id}" cx="${c.x}" cy="${c.y}" r="${c.id===sel?r*1.5:r}" fill="${SM[stOf(c.id)].c}"></circle>`}).join('');
+  // entrada: os pinos "caem" de norte a sul; se redesenhar no meio, continua de onde estava
+  const el=since(),dl=c=>Math.round(500+c.y/790*1100-el);
+  $('pins').innerHTML=list.map(c=>{const m=match(c);return `<circle class="pin ${stOf(c.id)}${c.id===sel?' sel':''}${m?'':' dim'}" data-id="${c.id}" cx="${c.x}" cy="${c.y}" r="${c.id===sel?r*1.5:r}" fill="${SM[stOf(c.id)].c}" style="--d:${dl(c)}ms"></circle>`}).join('');
+  // ondas: clientes pulsam em verde, a selecionada pulsa mais rápido
+  const fx=list.filter(c=>match(c)&&(stOf(c.id)==='cli'||c.id===sel));
+  $('fx').innerHTML=fx.map(c=>{const s=c.id===sel;return `<circle class="pulse${s?' sel':''}" cx="${c.x}" cy="${c.y}" r="${s?r*1.5:r}" stroke="${s?'var(--ink)':SM.cli.c}" style="--pd:${s?0:-(parseInt(c.id,10)%2600)}ms"></circle>`}).join('');
 }
 const pinsEl=$('pins'),tip=$('tip');
 pinsEl.addEventListener('click',e=>{const p=e.target.closest('.pin');if(p)select(p.dataset.id)});
