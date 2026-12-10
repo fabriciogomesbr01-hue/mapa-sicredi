@@ -211,7 +211,7 @@ function renderSummary(){
   $('title').textContent=`${cnt.cli} de ${n} Sicredis já são clientes`;
   $('sub').textContent=`${cnt.reu} com reunião feita, ${cnt.con} em contato e ${cnt.sem} ainda sem contato. Clique numa cooperativa no mapa ou na lista para atualizar.`;
   const pct=Math.round(cnt.cli/n*100),C=2*Math.PI*50;
-  $('ringpct').textContent=pct+'%';$('ringfg').style.strokeDasharray=`${C*cnt.cli/n} ${C}`;
+  $('ringpct').textContent=pct+'%';$('ringfg').style.strokeDasharray=`${C*cnt.cli/n} ${C}`;$('ringfg').style.opacity=cnt.cli?1:0;
   $('funnel').innerHTML=ST.map(s=>`<span style="width:${cnt[s.k]/n*100}%;background:${s.c}"></span>`).join('');
   $('legend').innerHTML=ST.map(s=>`<button type="button" class="chip" data-k="${s.k}" aria-pressed="${fStage===s.k}"${s.h?` title="${esc(s.h)}"`:''}><span class="dot" style="background:${s.c}"></span>${s.l} <b>${cnt[s.k]}</b></button>`).join('');
 }
