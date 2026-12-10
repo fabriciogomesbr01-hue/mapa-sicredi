@@ -386,7 +386,14 @@ render();
   const u=session&&session.user;
   me=u?(u.user_metadata&&(u.user_metadata.user_name||u.user_metadata.preferred_username))||'':'';
   authBar();
-  if(!u){canWrite=false;render();setSync('Entre com GitHub para ver e atualizar os status da equipe.');return}
+  if(!u){
+    canWrite=false;render();
+    const q=new URLSearchParams(location.search||location.hash.slice(1)),err=q.get('error_description');
+    if(err){
+      history.replaceState(null,'',location.pathname);
+      setSync('Não foi possível entrar com GitHub ('+err+'). Confira o Client Secret do GitHub no Supabase e tente de novo.','bad');
+    }else setSync('Entre com GitHub para ver e atualizar os status da equipe.');
+    return}
   await loadCloud();
   db.channel('status-changes').on('postgres_changes',{event:'*',schema:'public',table:'status'},p=>{
     const r=p.new&&p.new.id?p.new:null;if(r&&r.data)data[r.id]={...r.data};else if(p.old&&p.old.id)delete data[p.old.id];softRender();
