@@ -46,4 +46,9 @@ Depois disso, o Claude consegue criar o repositório e ativar o Pages para você
 ## 4. Liberar mais pessoas depois
 Rode uma vez o arquivo `equipe.sql` no **SQL Editor** do Supabase. A partir daí, quem é **administrador** clica em **Equipe**, no topo do mapa, e adiciona ou remove pessoas pelo usuário do GitHub ou pelo e-mail principal da conta GitHub. Membros veem e atualizam o mapa; administradores também gerenciam a equipe.
 
-Sem a página, também dá para fazer pelo Supabase: **Table Editor > equipe > Insert row**. Quem não está nessa tabela vê o mapa, mas não vê nem edita os estágios e contatos.
+Sem a página, também dá para fazer pelo Supabase: **Table Editor > equipe > Insert row**.
+
+### Entrar sem GitHub (e-mail e senha)
+Rode uma vez o arquivo `acesso-email.sql` no **SQL Editor**. Depois disso, o administrador cadastra o e-mail da pessoa em **Equipe**. A pessoa clica em **Entrar** e depois em **Primeiro acesso: criar senha**, escolhe a senha e confirma o e-mail pelo link que recebe. Se esquecer a senha, usa **Esqueci a senha**.
+
+Para os e-mails de confirmação chegarem a qualquer pessoa, configure um envio próprio (SMTP) em **Authentication > Emails > SMTP Settings**. O envio embutido do Supabase só entrega para os membros da organização no Supabase. Quem não está nessa tabela vê o mapa, mas não vê nem edita os estágios e contatos.
