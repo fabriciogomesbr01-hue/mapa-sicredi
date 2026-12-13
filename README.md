@@ -44,4 +44,6 @@ Depois disso, o Claude consegue criar o repositório e ativar o Pages para você
 3. Em **Authentication > URL Configuration**, coloque o endereço do Pages em *Site URL* e também em *Redirect URLs*.
 
 ## 4. Liberar mais pessoas depois
-No Supabase, abra **Table Editor > equipe**, clique em **Insert row** e informe, na coluna `github`, o usuário do GitHub da pessoa ou o e-mail principal da conta GitHub dela. Quem não está nessa tabela vê o mapa, mas não vê nem edita os estágios e contatos.
+Rode uma vez o arquivo `equipe.sql` no **SQL Editor** do Supabase. A partir daí, quem é **administrador** clica em **Equipe**, no topo do mapa, e adiciona ou remove pessoas pelo usuário do GitHub ou pelo e-mail principal da conta GitHub. Membros veem e atualizam o mapa; administradores também gerenciam a equipe.
+
+Sem a página, também dá para fazer pelo Supabase: **Table Editor > equipe > Insert row**. Quem não está nessa tabela vê o mapa, mas não vê nem edita os estágios e contatos.
