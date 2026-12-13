@@ -36,6 +36,9 @@ grant execute on function public.sou_da_equipe() to authenticated;
 -- 4) Regras de acesso: só quem está na tabela "equipe" lê e grava os status.
 alter table public.equipe enable row level security;   -- sem regras: ninguém lê pela página
 alter table public.status enable row level security;
+-- Projetos novos do Supabase não liberam tabelas criadas por SQL para a página; libera só o necessário.
+grant usage on schema public to authenticated;
+grant select, insert, update on public.status to authenticated;
 
 drop policy if exists "equipe le status"      on public.status;
 drop policy if exists "equipe cria status"    on public.status;
