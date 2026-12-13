@@ -49,6 +49,8 @@ Rode uma vez o arquivo `equipe.sql` no **SQL Editor** do Supabase. A partir daí
 Sem a página, também dá para fazer pelo Supabase: **Table Editor > equipe > Insert row**.
 
 ### Entrar sem GitHub (e-mail e senha)
-Rode uma vez o arquivo `acesso-email.sql` no **SQL Editor**. Depois disso, o administrador cadastra o e-mail da pessoa em **Equipe**. A pessoa clica em **Entrar** e depois em **Primeiro acesso: criar senha**, escolhe a senha e confirma o e-mail pelo link que recebe. Se esquecer a senha, usa **Esqueci a senha**.
+Rode uma vez o arquivo `acesso-email.sql` no **SQL Editor** e deixe **Authentication > Sign In / Providers > Confirm email** desligado. Não precisa de envio de e-mails.
 
-Para os e-mails de confirmação chegarem a qualquer pessoa, configure um envio próprio (SMTP) em **Authentication > Emails > SMTP Settings**. O envio embutido do Supabase só entrega para os membros da organização no Supabase. Quem não está nessa tabela vê o mapa, mas não vê nem edita os estágios e contatos.
+1. O administrador cadastra o e-mail da pessoa em **Equipe**. O mapa gera uma **senha provisória** e uma mensagem pronta para copiar e mandar (WhatsApp, e-mail…).
+2. A pessoa clica em **Entrar > Primeiro acesso**, informa o e-mail, a senha provisória e cria a senha dela. A provisória só vale uma vez.
+3. Esqueceu a senha? O administrador clica em **Nova senha provisória** na Equipe e a pessoa repete o primeiro acesso.
