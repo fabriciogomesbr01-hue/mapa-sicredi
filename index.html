@@ -176,6 +176,28 @@ svg#map{cursor:grab;touch-action:pan-y}svg#map.dragging{cursor:grabbing}svg#map.
 .feed time{font-size:12px;color:var(--mute);white-space:nowrap}
 .etag{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:color-mix(in oklch,var(--reu) 16%,transparent);border:1px solid color-mix(in oklch,var(--reu) 40%,transparent);white-space:nowrap}
 @media(prefers-reduced-motion:reduce){#heat circle,.arc,.arc-end,.toast{animation:none}.arc{stroke-dashoffset:0}.arc-end{opacity:1}}
+.ghost{display:inline-flex;align-items:center;gap:7px}
+.dlg{width:min(640px,calc(100vw - 32px));max-height:calc(100vh - 48px);padding:0;border:1px solid var(--line);border-radius:22px;background:var(--card);color:var(--ink);box-shadow:0 30px 80px -20px oklch(0% 0 0/.55)}
+.dlg[open]{animation:dlgIn .3s cubic-bezier(.2,.8,.3,1.1)}
+@keyframes dlgIn{from{opacity:0;transform:translateY(12px) scale(.98)}}
+.dlg::backdrop{background:oklch(12% .03 258/.6);backdrop-filter:blur(4px)}
+.dlg-head{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:22px 24px 14px;background:var(--card);border-bottom:1px solid var(--line)}
+.dlg-head h2{margin:0;font-size:26px}.dlg-head .eyebrow{margin-bottom:4px}
+.dlg-x{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font-size:22px;line-height:1;cursor:pointer}
+#teambody{padding:16px 24px 24px}
+.team{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.team li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--card2)}
+.team .av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:var(--navy);background:linear-gradient(135deg,var(--green),var(--sky))}
+.tm b{display:block;overflow-wrap:anywhere}.tm b a{color:inherit;text-decoration:none}.tm b a:hover{text-decoration:underline}
+.you{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--green);margin-left:4px}
+.role-tag{font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.role-tag.adm{color:var(--ink);background:color-mix(in oklch,var(--green) 16%,transparent);border-color:color-mix(in oklch,var(--green) 45%,transparent)}
+.addmem{margin-top:20px;padding:16px;border-radius:16px;border:1px solid var(--line)}
+.addmem h3{margin:0 0 4px;font-size:16px}
+.addmem-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
+.howto{margin-top:16px;padding:14px 16px;border-radius:14px;background:color-mix(in oklch,var(--reu) 10%,var(--card));font-size:14px}
+.howto ol{margin:8px 0 12px;padding-left:20px;display:grid;gap:4px}
+@media(max-width:600px){.addmem-row{grid-template-columns:1fr}.team li{grid-template-columns:auto minmax(0,1fr) auto}.team li>:last-child{grid-column:2/-1;justify-self:start}}
 
 /* ---------- painel lateral ---------- */
 .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:clamp(18px,2vw,26px);box-shadow:var(--shadow);animation:panelIn .35s cubic-bezier(.2,.7,.3,1)}
@@ -285,6 +307,10 @@ td.n{font-weight:700}
   </div>
   <p class="note sync" id="sync">Conectando aos dados da equipe…</p>
   <div class="toasts" id="toasts" aria-live="polite"></div>
+  <dialog class="dlg" id="teamdlg" aria-labelledby="teamttl">
+    <div class="dlg-head"><div><p class="eyebrow">Acesso ao mapa</p><h2 id="teamttl">Equipe</h2></div><button type="button" class="dlg-x" id="teamclose" aria-label="Fechar">×</button></div>
+    <div id="teambody"><p class="meta">Carregando…</p></div>
+  </dialog>
 </div></section>
 
 <footer class="band foot"><div class="wrap"><span>Fonte das cooperativas: Banco Central do Brasil (Relação de Instituições em Funcionamento). Coordenadas: sede de cada cooperativa.</span><span>Uso interno · equipe comercial Assertiva</span></div></footer>
@@ -574,9 +600,60 @@ function softRender(){const a=document.activeElement;if(a&&$('panel').contains(a
 function authBar(){
   const b=$('auth');if(!b)return;
   if(mode==='local'){b.innerHTML='';return}
-  b.innerHTML=me?`<span class="who-me">@${esc(me)}</span><button type="button" class="ghost" id="logout">Sair</button>`:`<button type="button" class="gh" id="login"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>Entrar com GitHub</button>`;
+  b.innerHTML=me?`<button type="button" class="ghost" id="team"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.6c2.6.2 4.4 1.9 5 5.4"/></svg>Equipe</button><span class="who-me">@${esc(me)}</span><button type="button" class="ghost" id="logout">Sair</button>`:`<button type="button" class="gh" id="login"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>Entrar com GitHub</button>`;
   $('login')?.addEventListener('click',()=>db.auth.signInWithOAuth({provider:'github',options:{redirectTo:location.origin+location.pathname}}));
   $('logout')?.addEventListener('click',async()=>{await db.auth.signOut();location.reload()});
+  $('team')?.addEventListener('click',openTeam);
+}
+// ---------- equipe: quem tem acesso; admins adicionam e removem ----------
+const SITE=location.origin+location.pathname;
+async function openTeam(){$('teamdlg').showModal();await renderTeam()}
+$('teamclose').addEventListener('click',()=>$('teamdlg').close());
+$('teamdlg').addEventListener('click',e=>{if(e.target===$('teamdlg'))$('teamdlg').close()});
+function normMember(v){
+  v=String(v||'').trim();
+  const m=/github\.com\/([A-Za-z0-9-]+)/i.exec(v);if(m)v=m[1];
+  return v.replace(/^@/,'').toLowerCase();
+}
+async function renderTeam(){
+  const box=$('teambody');
+  const [{data:rows,error},{data:admin}]=await Promise.all([
+    db.from('equipe').select('github,papel,adicionado_por,adicionado_em').order('github'),
+    db.rpc('sou_admin')]);
+  if(error){
+    box.innerHTML=`<p class="warn">Para gerenciar a equipe pela página, falta rodar uma atualização do banco: no Supabase, abra <b>SQL Editor</b>, cole o conteúdo do arquivo <a href="https://github.com/fabriciogomesbr01-hue/mapa-sicredi/blob/main/equipe.sql" target="_blank" rel="noopener">equipe.sql</a> e clique em <b>Run</b>.</p><p class="small">Detalhe técnico: ${esc(error.message||'')}</p>`;return}
+  if(!rows||!rows.length){box.innerHTML='<p class="warn">Você ainda não faz parte da equipe deste mapa. Peça a um administrador para incluir você.</p>';return}
+  const list=rows.slice().sort((a,b)=>(a.papel==='admin'?0:1)-(b.papel==='admin'?0:1)||a.github.localeCompare(b.github));
+  box.innerHTML=`
+    <p class="meta">${list.length} pessoa${list.length===1?'':'s'} com acesso. Cada uma entra com a própria conta do GitHub.</p>
+    <ul class="team">${list.map(r=>{const isMail=r.github.includes('@'),self=r.github.toLowerCase()===String(me).toLowerCase();
+      return `<li><span class="av" aria-hidden="true">${esc(r.github.charAt(0).toUpperCase())}</span>
+        <span class="tm"><b>${isMail?esc(r.github):`<a href="https://github.com/${esc(r.github)}" target="_blank" rel="noopener">@${esc(r.github)}</a>`}${self?' <span class="you">você</span>':''}</b>
+        <span class="tsub">${isMail?'E-mail da conta GitHub':'Usuário do GitHub'}${r.adicionado_por?' · adicionado por @'+esc(r.adicionado_por):''}${r.adicionado_em?' · '+new Date(r.adicionado_em).toLocaleDateString('pt-BR'):''}</span></span>
+        <span class="role-tag ${r.papel==='admin'?'adm':''}">${r.papel==='admin'?'Administrador':'Membro'}</span>
+        ${admin&&r.papel!=='admin'?`<button type="button" class="icon" data-del="${esc(r.github)}">Remover</button>`:'<span></span>'}</li>`}).join('')}</ul>
+    ${admin?`<form class="addmem" id="addmem">
+      <h3>Adicionar pessoa</h3>
+      <label for="memv">Usuário do GitHub ou e-mail principal da conta GitHub</label>
+      <div class="addmem-row"><input id="memv" required autocomplete="off" placeholder="ex.: maria-silva ou maria@assertivarc.com.br">
+      <select id="memp" aria-label="Papel"><option value="membro">Membro</option><option value="admin">Administrador</option></select>
+      <button class="primary" type="submit">Adicionar</button></div>
+      <p class="small">Membro vê e atualiza o mapa. Administrador também adiciona e remove pessoas.</p>
+    </form>`:'<p class="small">Só administradores podem adicionar ou remover pessoas.</p>'}
+    <div class="howto"><b>Como a pessoa entra</b>
+      <ol><li>Envie o link do mapa para ela.</li><li>Ela clica em <b>Entrar com GitHub</b>. Quem não tem conta cria uma grátis em <a href="https://github.com/signup" target="_blank" rel="noopener">github.com/signup</a>.</li><li>Se você cadastrou pelo e-mail, ele precisa ser o e-mail principal da conta GitHub dela.</li></ol>
+      <button type="button" class="icon" id="copylink">Copiar link do mapa</button></div>`;
+  $('copylink').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(SITE);toast('Link copiado.')}catch(e){toast(SITE)}});
+  box.querySelector('.team').addEventListener('click',async e=>{const b=e.target.closest('[data-del]');if(!b)return;
+    if(!confirm('Remover '+b.dataset.del+' da equipe? A pessoa perde o acesso ao mapa.'))return;
+    const {error}=await db.from('equipe').delete().eq('github',b.dataset.del);
+    if(error)toast('Não foi possível remover.','bad');else{toast('Removido da equipe.');renderTeam()}});
+  $('addmem')?.addEventListener('submit',async e=>{e.preventDefault();
+    const v=normMember($('memv').value);
+    if(!/^[a-z0-9][a-z0-9-]{0,38}$/.test(v)&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){toast('Digite um usuário do GitHub ou um e-mail válido.','bad');return}
+    const {error}=await db.from('equipe').insert({github:v,papel:$('memp').value,adicionado_por:me});
+    if(error)toast(error.code==='23505'?'Essa pessoa já está na equipe.':'Não foi possível adicionar.','bad');
+    else{toast((v.includes('@')?v:'@'+v)+' agora tem acesso.');renderTeam()}});
 }
 async function save(patch,okMsg){
   const id=sel;if(!id)return;
