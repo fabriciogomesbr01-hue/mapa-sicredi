@@ -58,3 +58,6 @@ insert into public.equipe (github) values
   -- ,('usuario-de-outra-pessoa')
   -- ,('pessoa@empresa.com.br')
 on conflict do nothing;
+
+-- 7) Depois rode também o arquivo equipe.sql: ele cria os papéis (admin/membro)
+--    e deixa os administradores adicionarem e removerem pessoas pela própria página (botão "Equipe").
