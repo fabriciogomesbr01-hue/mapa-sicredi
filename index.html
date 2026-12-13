@@ -664,11 +664,16 @@ function renderLogin(view,msg){
   $('lgh')?.addEventListener('click',()=>db.auth.signInWithOAuth({provider:'github',options:{redirectTo:SITE}}));
   const f=$('lf');if(!f)return;(f.querySelector('input'))?.focus();
   f.addEventListener('submit',async e=>{e.preventDefault();
-    const btn=f.querySelector('.primary'),email=$('le').value.trim().toLowerCase(),pw=$('lp').value,code=$('lc')?$('lc').value.trim():'';
+    const btn=f.querySelector('.primary'),email=$('le').value.trim().toLowerCase(),pw=$('lp').value,code=$('lc')?$('lc').value.replace(/[\s-]/g,'').toUpperCase().replace(/^(.{4})(.{4})$/,'$1-$2'):'';
     if($('lp2')&&$('lp2').value!==pw){renderLogin(view,{t:'As duas senhas não são iguais.',bad:1});$('le').value=email;$('lc')&&($('lc').value=code);return}
     btn.disabled=true;btn.textContent='Aguarde…';
     try{
-      if(view==='entrar'){const {error}=await db.auth.signInWithPassword({email,password:pw});if(error)throw error;location.reload();return}
+      if(view==='entrar'){const {error}=await db.auth.signInWithPassword({email,password:pw});
+        if(error&&/invalid login/i.test(error.message)&&/^[A-Za-z0-9]{4}-?[A-Za-z0-9]{4}$/.test(pw.trim())){
+          // digitou a senha provisória na tela de entrar: leva para o primeiro acesso já preenchido
+          renderLogin('criar',{t:'Essa é a sua senha provisória. Agora crie a sua senha (duas vezes) e clique no botão verde.'});
+          $('le').value=email;$('lc').value=pw.trim().toUpperCase();$('lp').focus();return}
+        if(error)throw error;location.reload();return}
       // primeiro acesso: cria a conta (ou entra, se já criou antes) e ativa com a senha provisória
       let {data:r,error}=await db.auth.signUp({email,password:pw});
       if(error&&!/already registered|already exists/i.test(error.message))throw error;
