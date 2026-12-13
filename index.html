@@ -193,6 +193,7 @@ svg#map{cursor:grab;touch-action:pan-y}svg#map.dragging{cursor:grabbing}svg#map.
 .role-tag{font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--mute);white-space:nowrap}
 .role-tag.adm{color:var(--ink);background:color-mix(in oklch,var(--green) 16%,transparent);border-color:color-mix(in oklch,var(--green) 45%,transparent)}
 .addmem{margin-top:20px;padding:16px;border-radius:16px;border:1px solid var(--line)}
+.team .pend{color:var(--warn,#f5b84b);font-weight:600}.tact{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.codebox{margin:0 0 16px}.codebox .code{font:700 26px/1.2 ui-monospace,Consolas,monospace;letter-spacing:.08em;margin:8px 0;user-select:all}
 .addmem h3{margin:0 0 4px;font-size:16px}
 .addmem-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
 .howto{margin-top:16px;padding:14px 16px;border-radius:14px;background:color-mix(in oklch,var(--reu) 10%,var(--card));font-size:14px}
@@ -628,63 +629,70 @@ const SITE=location.origin+location.pathname;
 const tag=x=>String(x||'').includes('@')?String(x):'@'+x;
 const GH_ICON='<svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>';
 function authErr(e){const m=String(e&&e.message||e||'');
-  if(/invalid login credentials/i.test(m))return 'E-mail ou senha incorretos. Se é seu primeiro acesso, use "Primeiro acesso: criar senha".';
-  if(/email not confirmed/i.test(m))return 'Falta confirmar seu e-mail: abra o link que enviamos para sua caixa de entrada (veja também o spam).';
+  if(/invalid login credentials/i.test(m))return 'E-mail ou senha incorretos. Se é seu primeiro acesso, use "Primeiro acesso".';
+  if(/codigo/i.test(m))return 'Senha provisória incorreta ou já usada. Peça uma nova ao administrador.';
   if(/rate limit|too many|security purposes/i.test(m))return 'Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.';
   if(/password.*(at least|short|weak)|weak password/i.test(m))return 'A senha precisa ter pelo menos 8 caracteres.';
-  if(/already registered|already exists/i.test(m))return 'Esse e-mail já tem senha. Use "Entrar" ou "Esqueci a senha".';
+  if(/email not confirmed/i.test(m))return 'No Supabase, a opção "Confirm email" precisa estar desligada.';
   if(/signups? not allowed|disabled/i.test(m))return 'O cadastro por e-mail está desligado no Supabase.';
-  if(/error sending|smtp|confirmation email|recovery email/i.test(m))return 'Não foi possível enviar o e-mail agora. Tente de novo mais tarde.';
   return 'Não deu certo: '+m}
 function openLogin(view,msg){if(!$('logindlg').open)$('logindlg').showModal();renderLogin(view,msg)}
 $('loginclose').addEventListener('click',()=>$('logindlg').close());
 $('logindlg').addEventListener('click',e=>{if(e.target===$('logindlg'))$('logindlg').close()});
 function renderLogin(view,msg){
-  const box=$('loginbody'),T={entrar:'Entrar',criar:'Primeiro acesso',esqueci:'Esqueci a senha',nova:'Criar nova senha'};
+  const box=$('loginbody'),T={entrar:'Entrar',criar:'Primeiro acesso',esqueci:'Esqueci a senha'};
   $('loginttl').textContent=T[view]||'Entrar';
   const note=msg?`<p class="lmsg ${msg.bad?'bad':''}" role="status">${esc(msg.t)}</p>`:'';
   const mail=`<label>E-mail<input id="le" type="email" required autocomplete="email" placeholder="voce@empresa.com.br"></label>`;
   if(view==='entrar')box.innerHTML=`<form class="lform" id="lf">${note}${mail}
       <label>Senha<input id="lp" type="password" required autocomplete="current-password"></label>
       <button class="primary" type="submit">Entrar</button>
-      <div class="llinks"><button type="button" data-v="criar">Primeiro acesso: criar senha</button><button type="button" data-v="esqueci">Esqueci a senha</button></div>
+      <div class="llinks"><button type="button" data-v="criar">Primeiro acesso</button><button type="button" data-v="esqueci">Esqueci a senha</button></div>
       <div class="lsep">ou</div>
       <button type="button" class="gh" id="lgh">${GH_ICON}Entrar com GitHub</button></form>`;
   else if(view==='criar')box.innerHTML=`<form class="lform" id="lf">${note}
-      <p class="small">Use o e-mail que o administrador cadastrou na equipe e escolha sua senha.</p>${mail}
-      <label>Crie uma senha (mínimo 8 caracteres)<input id="lp" type="password" required minlength="8" autocomplete="new-password"></label>
-      <label>Repita a senha<input id="lp2" type="password" required minlength="8" autocomplete="new-password"></label>
-      <button class="primary" type="submit">Criar minha senha</button>
+      <p class="small">Use o e-mail cadastrado na equipe e a senha provisória que o administrador te passou. Depois escolha a sua senha.</p>${mail}
+      <label>Senha provisória<input id="lc" required autocomplete="off" spellcheck="false"></label>
+      <label>Crie sua senha (mínimo 8 caracteres)<input id="lp" type="password" required minlength="8" autocomplete="new-password"></label>
+      <label>Repita sua senha<input id="lp2" type="password" required minlength="8" autocomplete="new-password"></label>
+      <button class="primary" type="submit">Criar minha senha e entrar</button>
       <div class="llinks"><button type="button" data-v="entrar">Já tenho senha: entrar</button></div></form>`;
-  else if(view==='esqueci')box.innerHTML=`<form class="lform" id="lf">${note}
-      <p class="small">Enviamos um link para você criar uma senha nova.</p>${mail}
-      <button class="primary" type="submit">Enviar link</button>
-      <div class="llinks"><button type="button" data-v="entrar">Voltar para entrar</button></div></form>`;
-  else box.innerHTML=`<form class="lform" id="lf">${note}
-      <label>Nova senha (mínimo 8 caracteres)<input id="lp" type="password" required minlength="8" autocomplete="new-password"></label>
-      <label>Repita a nova senha<input id="lp2" type="password" required minlength="8" autocomplete="new-password"></label>
-      <button class="primary" type="submit">Salvar nova senha</button></form>`;
+  else box.innerHTML=`<div class="lform">${note}
+      <p>Peça ao administrador uma <b>nova senha provisória</b> (no botão Equipe). Com ela, use <b>Primeiro acesso</b> de novo e escolha outra senha.</p>
+      <div class="llinks"><button type="button" data-v="criar">Primeiro acesso</button><button type="button" data-v="entrar">Voltar para entrar</button></div></div>`;
   box.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>renderLogin(b.dataset.v)));
   $('lgh')?.addEventListener('click',()=>db.auth.signInWithOAuth({provider:'github',options:{redirectTo:SITE}}));
-  const f=$('lf');(f.querySelector('input'))?.focus();
+  const f=$('lf');if(!f)return;(f.querySelector('input'))?.focus();
   f.addEventListener('submit',async e=>{e.preventDefault();
-    const btn=f.querySelector('.primary'),email=$('le')?$('le').value.trim().toLowerCase():'',pw=$('lp')?$('lp').value:'';
-    if($('lp2')&&$('lp2').value!==pw){renderLogin(view,{t:'As duas senhas não são iguais.',bad:1});return}
+    const btn=f.querySelector('.primary'),email=$('le').value.trim().toLowerCase(),pw=$('lp').value,code=$('lc')?$('lc').value.trim():'';
+    if($('lp2')&&$('lp2').value!==pw){renderLogin(view,{t:'As duas senhas não são iguais.',bad:1});$('le').value=email;$('lc')&&($('lc').value=code);return}
     btn.disabled=true;btn.textContent='Aguarde…';
     try{
       if(view==='entrar'){const {error}=await db.auth.signInWithPassword({email,password:pw});if(error)throw error;location.reload();return}
-      if(view==='criar'){const {data:r,error}=await db.auth.signUp({email,password:pw,options:{emailRedirectTo:SITE}});if(error)throw error;
-        if(r.session){location.reload();return}
-        if(r.user&&Array.isArray(r.user.identities)&&!r.user.identities.length)throw new Error('already registered');
-        renderLogin('entrar',{t:'Quase lá! Enviamos um e-mail para '+email+'. Clique no link de confirmação (veja também o spam) e depois entre com seu e-mail e senha.'});return}
-      if(view==='esqueci'){const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:SITE});if(error)throw error;
-        renderLogin('entrar',{t:'Se esse e-mail tiver acesso, chegará um link para criar a nova senha em alguns minutos (veja também o spam).'});return}
-      const {error}=await db.auth.updateUser({password:pw});if(error)throw error;
-      history.replaceState(null,'',location.pathname);toast('Senha salva.');location.reload();
-    }catch(err){renderLogin(view,{t:authErr(err),bad:1});if($('le'))$('le').value=email}
+      // primeiro acesso: cria a conta (ou entra, se já criou antes) e ativa com a senha provisória
+      let {data:r,error}=await db.auth.signUp({email,password:pw});
+      if(error&&!/already registered|already exists/i.test(error.message))throw error;
+      if(error||!r.session){const s=await db.auth.signInWithPassword({email,password:pw});
+        if(s.error)throw new Error(/invalid login/i.test(s.error.message)?'Esse e-mail já tem uma senha. Use "Entrar", ou peça ao administrador uma nova senha provisória.':s.error.message)}
+      const {data:ok,error:e2}=await db.rpc('ativar_acesso',{p_codigo:code});
+      if(e2)throw e2;
+      if(!ok){await db.auth.signOut();throw new Error('codigo')}
+      location.reload();
+    }catch(err){renderLogin(view,{t:/já tem uma senha/.test(err.message)?err.message:authErr(err),bad:1});$('le').value=email}
   });
 }
-// ---------- equipe: quem tem acesso; admins adicionam e removem ----------
+function novoCodigo(){const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',a=crypto.getRandomValues(new Uint32Array(8));return [...a].map(x=>c[x%c.length]).join('').replace(/(.{4})/,'$1-')}
+async function gerarSenha(email){
+  const code=novoCodigo();
+  const {error}=await db.rpc('definir_senha_provisoria',{p_email:email,p_codigo:code});
+  if(error){toast('Não foi possível gerar a senha provisória.','bad');return null}
+  return code}
+function mostrarSenha(email,code){
+  const msg=`Seu acesso ao Mapa comercial Sicredi:\n${SITE}\nClique em Entrar > Primeiro acesso.\nE-mail: ${email}\nSenha provisória: ${code}`;
+  const box=$('teambody');const d=document.createElement('div');d.className='howto codebox';
+  d.innerHTML=`<b>Senha provisória de ${esc(email)}</b><p class="code">${esc(code)}</p><p class="small">Mande para a pessoa (vale uma vez só). No primeiro acesso ela troca pela senha dela.</p><button type="button" class="primary" id="copycode">Copiar mensagem com link e senha</button>`;
+  box.prepend(d);d.scrollIntoView({block:'nearest'});
+  $('copycode').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(msg);toast('Mensagem copiada. Cole no WhatsApp ou e-mail.')}catch(e){toast(code)}})}// ---------- equipe: quem tem acesso; admins adicionam e removem ----------
 async function openTeam(){$('teamdlg').showModal();await renderTeam()}
 $('teamclose').addEventListener('click',()=>$('teamdlg').close());
 $('teamdlg').addEventListener('click',e=>{if(e.target===$('teamdlg'))$('teamdlg').close()});
@@ -696,7 +704,7 @@ function normMember(v){
 async function renderTeam(){
   const box=$('teambody');
   const [{data:rows,error},{data:admin}]=await Promise.all([
-    db.from('equipe').select('github,papel,adicionado_por,adicionado_em').order('github'),
+    db.from('equipe').select('github,papel,adicionado_por,adicionado_em,pendente').order('github'),
     db.rpc('sou_admin')]);
   if(error){
     box.innerHTML=`<p class="warn">Para gerenciar a equipe pela página, falta rodar uma atualização do banco: no Supabase, abra <b>SQL Editor</b>, cole o conteúdo do arquivo <a href="https://github.com/fabriciogomesbr01-hue/mapa-sicredi/blob/main/equipe.sql" target="_blank" rel="noopener">equipe.sql</a> e clique em <b>Run</b>.</p><p class="small">Detalhe técnico: ${esc(error.message||'')}</p>`;return}
@@ -707,9 +715,9 @@ async function renderTeam(){
     <ul class="team">${list.map(r=>{const isMail=r.github.includes('@'),self=r.github.toLowerCase()===String(me).toLowerCase();
       return `<li><span class="av" aria-hidden="true">${esc(r.github.charAt(0).toUpperCase())}</span>
         <span class="tm"><b>${isMail?esc(r.github):`<a href="https://github.com/${esc(r.github)}" target="_blank" rel="noopener">@${esc(r.github)}</a>`}${self?' <span class="you">você</span>':''}</b>
-        <span class="tsub">${isMail?'Entra com e-mail e senha':'Entra com GitHub'}${r.adicionado_por?' · adicionado por '+esc(tag(r.adicionado_por)):''}${r.adicionado_em?' · '+new Date(r.adicionado_em).toLocaleDateString('pt-BR'):''}</span></span>
+        <span class="tsub">${isMail?(r.pendente?'<span class="pend">Aguardando primeiro acesso</span>':'Entra com e-mail e senha'):'Entra com GitHub'}${r.adicionado_por?' · adicionado por '+esc(tag(r.adicionado_por)):''}${r.adicionado_em?' · '+new Date(r.adicionado_em).toLocaleDateString('pt-BR'):''}</span></span>
         <span class="role-tag ${r.papel==='admin'?'adm':''}">${r.papel==='admin'?'Administrador':'Membro'}</span>
-        ${admin&&r.papel!=='admin'?`<button type="button" class="icon" data-del="${esc(r.github)}">Remover</button>`:'<span></span>'}</li>`}).join('')}</ul>
+        <span class="tact">${admin&&isMail?`<button type="button" class="icon" data-pw="${esc(r.github)}">Nova senha provisória</button>`:''}${admin&&r.papel!=='admin'?`<button type="button" class="icon" data-del="${esc(r.github)}">Remover</button>`:''}</span></li>`}).join('')}</ul>
     ${admin?`<form class="addmem" id="addmem">
       <h3>Adicionar pessoa</h3>
       <label for="memv">E-mail da pessoa (ou usuário do GitHub, se ela preferir entrar por lá)</label>
@@ -719,10 +727,13 @@ async function renderTeam(){
       <p class="small">Membro vê e atualiza o mapa. Administrador também adiciona e remove pessoas.</p>
     </form>`:'<p class="small">Só administradores podem adicionar ou remover pessoas.</p>'}
     <div class="howto"><b>Como a pessoa entra</b>
-      <ol><li>Cadastre o e-mail dela aqui em cima e envie o link do mapa.</li><li>Ela clica em <b>Entrar</b> → <b>Primeiro acesso: criar senha</b>, digita esse mesmo e-mail e escolhe a senha.</li><li>Chega um e-mail de confirmação; ela clica no link e já entra. Nas próximas vezes, é só e-mail e senha.</li></ol>
+      <ol><li>Cadastre o e-mail dela aqui em cima. O mapa gera uma <b>senha provisória</b>.</li><li>Copie a mensagem pronta (link + e-mail + senha provisória) e mande para ela no WhatsApp ou e-mail.</li><li>Ela clica em <b>Entrar</b> → <b>Primeiro acesso</b>, digita a senha provisória e cria a senha dela. Se esquecer a senha, gere uma nova provisória aqui.</li></ol>
       <button type="button" class="icon" id="copylink">Copiar link do mapa</button></div>`;
   $('copylink').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(SITE);toast('Link copiado.')}catch(e){toast(SITE)}});
-  box.querySelector('.team').addEventListener('click',async e=>{const b=e.target.closest('[data-del]');if(!b)return;
+  box.querySelector('.team').addEventListener('click',async e=>{const p=e.target.closest('[data-pw]');
+    if(p){if(!confirm('Gerar uma nova senha provisória para '+p.dataset.pw+'? A senha atual dela deixa de valer.'))return;
+      const c=await gerarSenha(p.dataset.pw);if(c){await renderTeam();mostrarSenha(p.dataset.pw,c)}return}
+    const b=e.target.closest('[data-del]');if(!b)return;
     if(!confirm('Remover '+b.dataset.del+' da equipe? A pessoa perde o acesso ao mapa.'))return;
     const {error}=await db.from('equipe').delete().eq('github',b.dataset.del);
     if(error)toast('Não foi possível remover.','bad');else{toast('Removido da equipe.');renderTeam()}});
@@ -731,7 +742,8 @@ async function renderTeam(){
     if(!/^[a-z0-9][a-z0-9-]{0,38}$/.test(v)&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){toast('Digite um e-mail válido (ou um usuário do GitHub).','bad');return}
     const {error}=await db.from('equipe').insert({github:v,papel:$('memp').value,adicionado_por:me});
     if(error)toast(error.code==='23505'?'Essa pessoa já está na equipe.':'Não foi possível adicionar.','bad');
-    else{toast((v.includes('@')?v:'@'+v)+' agora tem acesso.');renderTeam()}});
+    else if(v.includes('@')){const c=await gerarSenha(v);await renderTeam();if(c)mostrarSenha(v,c)}
+    else{toast('@'+v+' agora tem acesso.');renderTeam()}});
 }
 async function save(patch,okMsg){
   const id=sel;if(!id)return;
