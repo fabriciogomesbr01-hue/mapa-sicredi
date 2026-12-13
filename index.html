@@ -365,7 +365,7 @@ async function save(patch){
 }
 async function loadCloud(){
   const {data:rows,error}=await db.from('status').select('id,data');
-  if(error){setSync('Não foi possível carregar os dados da equipe.','bad');return}
+  if(error){console.error(error);setSync('Não foi possível carregar os dados da equipe ('+(error.code?error.code+': ':'')+(error.message||'erro desconhecido')+').','bad');return}
   for(const k of Object.keys(data))delete data[k];
   (rows||[]).forEach(r=>{if(r&&r.data&&typeof r.data==='object')data[r.id]={...r.data}});
   if(!rows||!rows.length){
