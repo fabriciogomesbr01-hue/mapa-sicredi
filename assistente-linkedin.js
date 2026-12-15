@@ -88,10 +88,11 @@ function acharCoop(txt){
     [norm(c),k,curto].forEach(function(v){if(v.length>3&&n.indexOf(v)>=0&&v.length>len){best=c;len=v.length}})});
   if(best)return best;
   var m=/(Sicredi[\wÀ-ú\s\/-]*)/i.exec(txt);return m?m[1].replace(/\s+$/,'').trim():''}
+function acharCoop2(txt){var n=norm(txt).replace(/^sicredi\s+/,'').replace(/\s+[a-z]{2}(\/[a-z]{2})+$/,'').trim();return COOPS.some(function(c){var k=norm(c).replace(/^sicredi\s+/,'');return k.indexOf(n)>=0||n.indexOf(k.replace(/\s+[a-z]{2}(\/[a-z]{2})+$/,'').trim())>=0})}
 function separarHeadline(h){
   h=String(h||'').split('\n')[0];
   var partes=h.split(/\s+\|\s+|\s+[-–—•·]\s+|\s+@\s+|\s+(?:na|no|em|at)\s+(?=Sicredi|Central|Confedera)/i).map(function(x){return x.trim()}).filter(Boolean);
-  var coop=acharCoop(h);
+  var seg=partes.filter(function(p){return /sicredi|confedera/i.test(p)})[0]||'';var coop=seg?seg.replace(/^.*?\b(?=(Central |Confedera|Sicredi))/i,'').trim():acharCoop(h);
   var cargo=(partes.filter(function(p){return !/sicredi|confedera/i.test(p)})[0]||'').replace(/\s+(na|no|em|at)$/i,'');
   return {cargo:cargo,coop:coop}}
 
@@ -157,7 +158,7 @@ function experiencia(){
   });
   if(!cand.length)return {nada:true};
   var c=cand.filter(function(x){return x.atual})[0]||cand[0];
-  return {cargo:c.cargo,coop:acharCoop(c.emp)||c.emp,emp:c.emp,atual:c.atual}}
+  return {cargo:c.cargo,coop:c.emp.trim(),emp:c.emp,atual:c.atual}}
 function nomePerfil(){var h=document.querySelector('main h1,h1.text-heading-xlarge,h1');return h?textoDe(h):''}
 var NO_PERFIL=/linkedin\.com\/in\//.test(location.href)||!!window.__ASSERTIVA_PERFIL;
 
@@ -190,7 +191,7 @@ var NO_PERFIL=/linkedin\.com\/in\//.test(location.href)||!!window.__ASSERTIVA_PE
   if(ex&&!ex.nada){sp={cargo:ex.cargo,coop:ex.coop};fonte='Cargo e Sicredi vêm da <b>Experiência</b> do perfil'+(ex.atual?' (cargo atual)':' (<b>não achei um cargo atual</b>: confira)')+': <i>'+esc(ex.cargo+' · '+ex.emp)+'</i>'}
   else if(NO_PERFIL)fonte=(ex&&ex.nada?'Não achei Sicredi na Experiência. ':'Não achei a seção Experiência (role a página até ela e clique de novo). ')+'Usei o título do perfil'+(hl?': <i>'+esc(hl.split('\n')[0])+'</i>':'')+'. Confira.';
   else fonte='Cargo e Sicredi vêm do <b>título</b> do perfil'+(hl?': <i>'+esc(hl.split('\n')[0])+'</i>':'')+'. Se o título não diz, abra o <b>perfil</b> da pessoa e clique no botão lá: eu leio a Experiência.';
-  if(sp.coop&&COOPS.indexOf(sp.coop)<0&&sp.coop!=='Sicredi')fonte+='<br><b>Atenção:</b> "'+esc(sp.coop)+'" não está entre as 102 cooperativas: confira o nome.';
+  if(sp.coop&&!/^sicredi$/i.test(sp.coop)&&!acharCoop2(sp.coop))fonte+='<br><b>Atenção:</b> "'+esc(sp.coop)+'" não está entre as 102 cooperativas: confira o nome.';
   var jaTem=analisarTemMensagens(th);
   var lista='<datalist id="assertiva-coops">'+COOPS.map(function(c){return '<option value="'+esc(c)+'">'}).join('')+'<option value="Sicredi"></datalist>';
   var b=painel('<h3>Mensagem 1</h3>'+F+(jaTem?'<div class="warn">Esta conversa já tem mensagens. Confira se é mesmo o primeiro contato.</div>':'')+
