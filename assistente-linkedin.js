@@ -41,7 +41,7 @@ function nomeConversa(th){
 function headlineConversa(th){
   var s=['.msg-entity-lockup__entity-info','.msg-s-profile-card .t-14','.msg-s-profile-card','.artdeco-entity-lockup__subtitle'];
   for(var i=0;i<s.length;i++){var e=th.querySelector(s[i]);if(e&&vis(e)&&textoDe(e))return textoDe(e)}
-  if(/linkedin\.com\/in\//.test(location.href)){var h=document.querySelector('.text-body-medium.break-words,.pv-text-details__left-panel .text-body-medium');if(h)return textoDe(h)}
+  if(NO_PERFIL){var h=document.querySelector('.text-body-medium.break-words,.pv-text-details__left-panel .text-body-medium');if(h)return textoDe(h)}
   return ''}
 
 /* ---------- lê a conversa: acha SUA mensagem 1, data dela, resposta, mensagem 2 ---------- */
