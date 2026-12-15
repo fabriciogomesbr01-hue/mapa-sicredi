@@ -93,6 +93,7 @@ function separarHeadline(h){
   h=String(h||'').split('\n')[0];
   var partes=h.split(/\s+\|\s+|\s+[-–—•·]\s+|\s+@\s+|\s+(?:na|no|em|at)\s+(?=Sicredi|Central|Confedera)/i).map(function(x){return x.trim()}).filter(Boolean);
   var seg=partes.filter(function(p){return /sicredi|confedera/i.test(p)})[0]||'';var coop=seg?seg.replace(/^.*?\b(?=(Central |Confedera|Sicredi))/i,'').trim():acharCoop(h);
+  if(!coop)return {cargo:'',coop:''};
   var cargo=(partes.filter(function(p){return !/sicredi|confedera/i.test(p)})[0]||'').replace(/\s+(na|no|em|at)$/i,'');
   return {cargo:cargo,coop:coop}}
 
