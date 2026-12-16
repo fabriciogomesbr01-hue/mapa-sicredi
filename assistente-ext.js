@@ -1,4 +1,4 @@
-/* Assistente Assertiva - LinkedIn. Nunca envia mensagens: só escreve para você conferir. */
+/* Assistente Assertiva - LinkedIn. Nunca envia mensagens: sÃ³ escreve para vocÃª conferir. */
 'use strict';
 function assertivaRun(){
 var ID='assertiva-li-box';
@@ -36,15 +36,18 @@ function inserir(ed,txt){
   return ok}
 
 /* ---------- nome do contato na conversa ---------- */
-function nomeConversa(th){
-  var s=['.msg-overlay-bubble-header__title','.msg-entity-lockup__entity-title','#thread-detail-jump-target','.msg-thread__link-to-profile','h2.msg-entity-lockup__entity-title'];
+function cartao1grau(th){ // tela "Mensagem nova": "Nome · 1º" e o título logo abaixo
+  var L=textoDe(th===document?document.body:th).split('\n').map(function(x){return x.trim()}).filter(Boolean);
+  for(var i=0;i<L.length;i++){var m=/^(.+?)\s*[·•]\s*1º/.exec(L[i]);if(m)return {nome:m[1].trim(),headline:L[i+1]||''}}
+  return null}
+function nomeConversa(th){  var s=['.msg-overlay-bubble-header__title','.msg-entity-lockup__entity-title','#thread-detail-jump-target','.msg-thread__link-to-profile','h2.msg-entity-lockup__entity-title'];
   for(var i=0;i<s.length;i++){var e=th.querySelector(s[i])||document.querySelector(s[i]);if(e&&vis(e)&&textoDe(e))return textoDe(e).split('\n')[0]}
-  return ''}
+  var c=cartao1grau(th);return c?c.nome:''}
 function headlineConversa(th){
   var s=['.msg-entity-lockup__entity-info','.msg-s-profile-card .t-14','.msg-s-profile-card','.artdeco-entity-lockup__subtitle'];
   for(var i=0;i<s.length;i++){var e=th.querySelector(s[i]);if(e&&vis(e)&&textoDe(e))return textoDe(e)}
   if(NO_PERFIL){var h=document.querySelector('.text-body-medium.break-words,.pv-text-details__left-panel .text-body-medium');if(h)return textoDe(h)}
-  return ''}
+  var c=cartao1grau(th);return c?c.headline:''}
 
 /* ---------- lê a conversa: acha SUA mensagem 1, data dela, resposta, mensagem 2 ---------- */
 function analisar(th){
@@ -236,7 +239,7 @@ painel('<h3>Assistente Assertiva</h3><p>Abra <b>Mensagens</b> no LinkedIn e cliq
 (function(){
   function poe(){
     if(document.getElementById('assertiva-fab')||!document.body)return;
-    var b=document.createElement('button');b.id='assertiva-fab';b.type='button';b.textContent='✉ Assertiva';
+    var b=document.createElement('button');b.id='assertiva-fab';b.type='button';b.textContent='âœ‰ Assertiva';
     b.title='Assistente Assertiva: mensagem 1, mensagem 2 e fila';
     b.style.cssText='position:fixed;z-index:2147483646;left:16px;bottom:16px;background:#1fd17a;color:#062;border:0;border-radius:999px;padding:11px 16px;font:800 14px system-ui,Segoe UI,Arial;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer';
     b.addEventListener('click',function(){try{assertivaRun()}catch(e){alert('Assistente Assertiva: erro ('+e.message+')')}});
