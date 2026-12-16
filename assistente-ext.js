@@ -1,4 +1,4 @@
-/* Assistente Assertiva - LinkedIn. Nunca envia mensagens: só escreve para você conferir. */
+/* Assistente Assertiva - LinkedIn. Só envia quando você clica em Enviar e próxima. */
 'use strict';
 function assertivaRun(__modo){
 var ID='assertiva-li-box';
