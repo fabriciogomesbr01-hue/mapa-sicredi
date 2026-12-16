@@ -148,7 +148,7 @@ function marcarFila(){
     if(meu&&!deHoje){n++;li.style.outline='3px solid #1fd17a';li.style.outlineOffset='-3px';li.title='Assertiva: mandar mensagem 2'}
   });
   return n}
-function textoFila(n){return n<0?'':'<div class="warn" style="background:#0f2b1e;border-color:#1fd17a;color:#c9f5dd">Fila: <b>'+n+'</b> conversa'+(n===1?'':'s')+' em verde na lista '+(n===1?'precisa':'precisam')+' da mensagem 2.</div>'}
+function textoFila(n){return !(n>0)?'':'<div class="warn" style="background:#0f2b1e;border-color:#1fd17a;color:#c9f5dd">Fila: <b>'+n+'</b> conversa'+(n===1?'':'s')+' em verde na lista '+(n===1?'precisa':'precisam')+' da mensagem 2.</div>'}
 function fila(n){if(n<0)return false;
   painel('<h3>Fila da mensagem 2</h3><p><b>'+n+'</b> conversa'+(n===1?'':'s')+' em verde nesta lista: a última mensagem é a sua mensagem 1, enviada antes de hoje, e a pessoa não respondeu.</p><p><small>Abra cada uma e clique de novo no botão para escrever a mensagem 2. Role a lista para baixo e clique no botão outra vez para ver mais. Dica: buscar <b>Obrigado pelo aceite</b> na caixa de busca das mensagens mostra todas.</small></p>');
   return true}
@@ -226,11 +226,108 @@ var NO_PERFIL=/linkedin\.com\/in\//.test(location.href)||!!window.__ASSERTIVA_PE
   return true}
 function analisarTemMensagens(th){return all('.msg-s-event-listitem',th).length>0}
 
-if(location.hostname.indexOf('linkedin.com')<0&&!window.__ASSERTIVA_TESTE){alert('Use este botão dentro do LinkedIn: na caixa de mensagens ou numa conversa aberta.');return}
+/* ---------- modo sequência: abre cada pessoa, escreve, você confere e clica "Enviar e próxima" ---------- */
+var SK='assertivaSeq',FK='assertivaFeitos';
+function lerSeq(){try{return JSON.parse(localStorage.getItem(SK)||'null')}catch(e){return null}}
+function gravarSeq(s){if(s)localStorage.setItem(SK,JSON.stringify(s));else localStorage.removeItem(SK)}
+function feitos(){try{return JSON.parse(localStorage.getItem(FK)||'{}')}catch(e){return {}}}
+function marcarFeito(slug){var f=feitos();f[slug]=Date.now();localStorage.setItem(FK,JSON.stringify(f))}
+function slugDe(u){var m=/\/in\/([^\/?#]+)/.exec(u||'');return m?decodeURIComponent(m[1]).toLowerCase():''}
+function dormir(ms){return new Promise(function(r){setTimeout(r,ms)})}
+async function esperar(fn,ms){var t0=Date.now();while(Date.now()-t0<(ms||8000)){var v;try{v=fn()}catch(e){v=null}if(v)return v;await dormir(250)}return null}
+function barra(html){
+  var o=document.getElementById('assertiva-bar');if(o)o.remove();
+  var b=document.createElement('div');b.id='assertiva-bar';
+  b.style.cssText='position:fixed;z-index:2147483647;left:50%;transform:translateX(-50%);bottom:18px;background:#0b1a2a;color:#eaf2f8;border:2px solid #1fd17a;border-radius:14px;padding:10px 12px;font:14px system-ui,Segoe UI,Arial;box-shadow:0 10px 30px rgba(0,0,0,.4);display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:92vw';
+  b.innerHTML=html;document.body.appendChild(b);
+  all('button',b).forEach(function(x){x.style.cssText='border:0;border-radius:9px;padding:9px 13px;font-weight:800;cursor:pointer;background:#1d3550;color:#eaf2f8'});
+  var ok=b.querySelector('[data-env]');if(ok){ok.style.background='#1fd17a';ok.style.color='#062'}
+  return b}
+function botaoEnviar(ed){var f=ed&&(ed.closest('form')||ed.closest('.msg-form')||threadDe(ed));if(!f)return null;
+  return f.querySelector('button.msg-form__send-button,button.msg-form__send-btn,button[type="submit"]')||all('button',f).filter(function(x){return /^enviar$/i.test(textoDe(x))})[0]||null}
+async function enviarAgora(){
+  var ed=editores().slice(-1)[0];if(!ed||!/^Olá /.test(textoDe(ed))){alert('A mensagem não está na caixa. Clique em "Escrever na conversa" no painel primeiro.');return false}
+  var bt=botaoEnviar(ed);if(!bt){alert('Não achei o botão Enviar do LinkedIn. Envie você mesmo e clique em "Próxima".');return false}
+  if(bt.disabled){await dormir(400)}
+  bt.click();
+  var ok=await esperar(function(){return editorVazio(ed)||!document.contains(ed)},6000);
+  if(!ok){alert('O LinkedIn não confirmou o envio. Confira a conversa antes de seguir.');return false}
+  return true}
+function precisaConferir(){var p=document.getElementById(ID);if(!p)return true;
+  if(p.querySelector('.bad'))return true;
+  if(all('input,select',p).some(function(i){return !String(i.value||'').trim()}))return true;
+  return /não achei|não consegui|Atenção|Confira na conversa|já tem mensagens|não está entre/i.test(textoDe(p))}
+function autoEscrever(){var p=document.getElementById(ID);if(!p||precisaConferir())return false;var b=p.querySelector('[data-ins]');if(b){b.click();return true}return false}
+function barraSeq(s,extra){
+  var tot=s.tipo==='m1'?s.fila.length:'';var pos=s.tipo==='m1'?(s.i+1)+' de '+tot:'mensagem 2';
+  var b=barra('<b style="color:#1fd17a">Sequência '+(s.tipo==='m1'?'mensagem 1':'mensagem 2')+'</b> <span>'+pos+'</span> '+(extra||'')+'<button data-env>Enviar e próxima ▶</button><button data-pul>Pular</button><button data-par>Parar</button>');
+  b.querySelector('[data-par]').onclick=function(){gravarSeq(null);b.remove();var p=document.getElementById(ID);if(p)p.remove()};
+  b.querySelector('[data-pul]').onclick=function(){proxima(s,false)};
+  b.querySelector('[data-env]').onclick=async function(){this.disabled=true;var ok=await enviarAgora();this.disabled=false;if(ok)proxima(s,true)};
+  return b}
+async function proxima(s,enviou){
+  var p=document.getElementById(ID);if(p)p.remove();
+  if(s.tipo==='m1'){var it=s.fila[s.i];if(enviou&&it)marcarFeito(slugDe(it.url));s.i++;
+    var fecha=all('button').filter(function(x){return /fechar|close/i.test(x.getAttribute('aria-label')||'')&&x.closest('.msg-overlay-conversation-bubble,.msg-overlay-bubble-header')});fecha.forEach(function(x){try{x.click()}catch(e){}});
+    if(s.i>=s.fila.length){gravarSeq(null);barra('<b style="color:#1fd17a">Pronto!</b> Mensagem 1 enviada para a lista. <button data-ok>Fechar</button>').querySelector('[data-ok]').onclick=function(){document.getElementById('assertiva-bar').remove()};return}
+    gravarSeq(s);location.href=s.fila[s.i].url;return}
+  if(!enviou){var n=nomeConversa(document);if(n)s.pulados.push(n)}
+  gravarSeq(s);await dormir(1200);passoM2(s)}
+
+/* sequência da mensagem 2: na caixa de entrada */
+async function passoM2(s){
+  marcarFila();
+  var itens=all('li.msg-conversation-listitem,li.msg-conversations-container__convo-item').filter(function(li){return li.style.outline&&s.pulados.indexOf(nomeItem(li))<0});
+  if(!itens.length){gravarSeq(null);barra('<b style="color:#1fd17a">Fila da mensagem 2 vazia</b> nas conversas carregadas. Role a lista para baixo e comece de novo para ver mais. <button data-ok>Fechar</button>').querySelector('[data-ok]').onclick=function(){document.getElementById('assertiva-bar').remove()};return}
+  var li=itens[0],nome=nomeItem(li);
+  (li.querySelector('a,[role="button"],.msg-conversation-listitem__link')||li).click();
+  await esperar(function(){var n=nomeConversa(document);return n&&nome&&norm(n).indexOf(norm(nome).split(' ')[0])>=0&&editores().length&&/Obrigado pelo aceite/i.test(textoDe(threadDe(editores().slice(-1)[0])))},8000);
+  await dormir(500);
+  conversa();
+  var p=document.getElementById(ID);
+  if(p&&p.querySelector('.bad')){s.pulados.push(nome);gravarSeq(s);p.remove();await dormir(400);return passoM2(s)}
+  var escreveu=autoEscrever();
+  barraSeq(s,escreveu?'<span style="color:#9fb3c8">Confira o texto na conversa.</span>':'<span style="color:#ffd98a">Complete o painel e clique em "Escrever na conversa".</span>')}
+function nomeItem(li){var h=li.querySelector('h3,.msg-conversation-listitem__participant-names,.msg-conversation-card__participant-names');return h?textoDe(h).split('\n')[0]:''}
+
+/* sequência da mensagem 1: lista de conexões recentes -> perfil de cada um */
+function cartoesConexoes(){
+  var vistos={},r=[];
+  all('main a[href*="/in/"]').forEach(function(a){var s=slugDe(a.href);if(!s||vistos[s])return;var nome=textoDe(a).split('\n')[0].trim();if(!nome||nome.length<3||/^ver perfil/i.test(nome))return;vistos[s]=1;r.push({nome:nome,url:'https://www.linkedin.com/in/'+encodeURIComponent(s)+'/'})});
+  return r}
+function iniciarM1(){
+  var cs=cartoesConexoes(),fz=feitos();var novos=cs.filter(function(c){return !fz[slugDe(c.url)]});
+  if(!novos.length){painel('<h3>Mensagem 1 em sequência</h3><p>Não achei conexões novas nesta página.</p><p><small>Abra <b>Minha rede &gt; Conexões</b>, ordene por <b>Adicionados recentemente</b> e clique de novo.</small></p>');return}
+  var b=painel('<h3>Mensagem 1 em sequência</h3><p>Achei <b>'+novos.length+'</b> conexões nesta lista (da mais recente para a mais antiga) que ainda não receberam a mensagem 1 por aqui.</p><label>Quantas pessoas agora?</label><input data-q type="number" min="1" max="'+novos.length+'" value="'+Math.min(10,novos.length)+'"><p><small>Vou abrir o perfil de cada uma, ler a Experiência, abrir a conversa e escrever a mensagem 1. Você confere e clica em <b>Enviar e próxima</b>. Quem já tiver conversa com você é pulado.</small></p><div class="row"><button class="ok" data-go>Começar</button></div>');
+  b.querySelector('[data-go]').onclick=function(){var q=Math.max(1,Math.min(novos.length,+b.querySelector('[data-q]').value||1));var s={tipo:'m1',fila:novos.slice(0,q),i:0,pulados:[]};gravarSeq(s);location.href=s.fila[0].url}}
+async function passoM1(s){
+  var it=s.fila[s.i];if(!it||slugDe(location.href)!==slugDe(it.url)){barraSeq(s,'<span style="color:#ffd98a">Esta página não é a próxima da lista.</span>');return}
+  await esperar(function(){return document.querySelector('main h1')},10000);
+  window.scrollTo(0,1600);await esperar(function(){return document.getElementById('experience')},6000);await dormir(700);window.scrollTo(0,0);
+  var bt=all('main button,main a').filter(function(x){var l=(x.getAttribute('aria-label')||'')+' '+textoDe(x);return /^\s*(Enviar mensagem|Mensagem|Message)\b/i.test(l)&&vis(x)})[0];
+  if(!bt){barraSeq(s,'<span style="color:#ffd98a">Não achei o botão Mensagem neste perfil. Pule ou abra a conversa você mesmo.</span>');return}
+  bt.click();
+  var ed=await esperar(function(){return editores().slice(-1)[0]},8000);
+  if(!ed){barraSeq(s,'<span style="color:#ffd98a">A conversa não abriu. Clique em Mensagem e depois no botão verde.</span>');return}
+  await dormir(1500);
+  if(analisarTemMensagens(threadDe(ed))||M1_MARK.test(textoDe(threadDe(ed)))){barra('Já existe conversa com '+esc(it.nome)+'. Pulando…');await dormir(1200);return proxima(s,false)}
+  conversa();
+  var escreveu=autoEscrever();
+  barraSeq(s,escreveu?'<span style="color:#9fb3c8">Confira o texto na conversa.</span>':'<span style="color:#ffd98a">Confira os campos no painel e clique em "Escrever na conversa".</span>')}
+
+/* ---------- início ---------- */
+if(location.hostname.indexOf('linkedin.com')<0&&!window.__ASSERTIVA_TESTE){alert('Use este botão dentro do LinkedIn.');return}
+var MODO=(typeof __modo!=='undefined'&&__modo)||'clique';
 try{
+var SEQ=lerSeq();
+if(MODO==='auto'){ if(SEQ&&SEQ.tipo==='m1'&&NO_PERFIL)passoM1(SEQ); return }
+if(SEQ&&SEQ.tipo==='m1'&&NO_PERFIL){passoM1(SEQ);return}
+if(/\/mynetwork\/.*connections/.test(location.pathname)||window.__ASSERTIVA_CONEXOES){iniciarM1();return}
 var FILA=marcarFila();
-if(conversa())return;
-if(fila(FILA))return;
-painel('<h3>Assistente Assertiva</h3><p>Abra <b>Mensagens</b> no LinkedIn e clique de novo:</p><ul><li>na <b>lista de conversas</b>: destaco quem precisa da mensagem 2;</li><li>numa <b>conversa aberta</b>: escrevo a mensagem 1 ou a 2.</li></ul><p><small>Para a mensagem 1, abra o <b>perfil</b> da pessoa e clique no botão lá.</small></p>');
+if(conversa()){
+  if(FILA>0){var p0=document.getElementById(ID);var bx=document.createElement('div');bx.className='row';bx.innerHTML='<button class="sec" data-seq2>▶ Fazer a fila da mensagem 2 em sequência ('+FILA+')</button>';p0.insertBefore(bx,p0.querySelector('h3').nextSibling);bx.querySelector('[data-seq2]').onclick=function(){p0.remove();var s={tipo:'m2',pulados:[]};gravarSeq(s);passoM2(s)}}
+  return}
+if(FILA>=0){fila(FILA);var p1=document.getElementById(ID);if(FILA>0){var r1=document.createElement('div');r1.className='row';r1.innerHTML='<button class="ok" data-seq2>▶ Começar a sequência da mensagem 2</button>';p1.appendChild(r1);r1.querySelector('[data-seq2]').onclick=function(){p1.remove();var s={tipo:'m2',pulados:[]};gravarSeq(s);passoM2(s)}}return}
+painel('<h3>Assistente Assertiva</h3><ul><li><b>Mensagem 2:</b> abra <b>Mensagens</b> e clique aqui: destaco a fila e faço em sequência.</li><li><b>Mensagem 1:</b> abra <b>Minha rede &gt; Conexões</b> (Adicionados recentemente) e clique aqui para fazer em sequência. Ou abra o <b>perfil</b> de uma pessoa e clique aqui.</li></ul>');
 }catch(err){var t0='';try{t0=diagnostico()}catch(e2){}var msg='Assistente Assertiva: deu erro ('+(err&&err.message)+').\n\nO texto abaixo foi copiado: cole na conversa com o Claude.\n\n'+t0;try{var ta=document.createElement('textarea');ta.value='ERRO: '+(err&&err.message)+'\n'+t0;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()}catch(e3){}alert(msg)}
 })();
