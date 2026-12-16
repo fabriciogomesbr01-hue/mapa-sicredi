@@ -34,15 +34,18 @@ function inserir(ed,txt){
   return ok}
 
 /* ---------- nome do contato na conversa ---------- */
-function nomeConversa(th){
-  var s=['.msg-overlay-bubble-header__title','.msg-entity-lockup__entity-title','#thread-detail-jump-target','.msg-thread__link-to-profile','h2.msg-entity-lockup__entity-title'];
+function cartao1grau(th){ // tela "Mensagem nova": "Nome · 1º" e o título logo abaixo
+  var L=textoDe(th===document?document.body:th).split('\n').map(function(x){return x.trim()}).filter(Boolean);
+  for(var i=0;i<L.length;i++){var m=/^(.+?)\s*[·•]\s*1º/.exec(L[i]);if(m)return {nome:m[1].trim(),headline:L[i+1]||''}}
+  return null}
+function nomeConversa(th){  var s=['.msg-overlay-bubble-header__title','.msg-entity-lockup__entity-title','#thread-detail-jump-target','.msg-thread__link-to-profile','h2.msg-entity-lockup__entity-title'];
   for(var i=0;i<s.length;i++){var e=th.querySelector(s[i])||document.querySelector(s[i]);if(e&&vis(e)&&textoDe(e))return textoDe(e).split('\n')[0]}
-  return ''}
+  var c=cartao1grau(th);return c?c.nome:''}
 function headlineConversa(th){
   var s=['.msg-entity-lockup__entity-info','.msg-s-profile-card .t-14','.msg-s-profile-card','.artdeco-entity-lockup__subtitle'];
   for(var i=0;i<s.length;i++){var e=th.querySelector(s[i]);if(e&&vis(e)&&textoDe(e))return textoDe(e)}
   if(NO_PERFIL){var h=document.querySelector('.text-body-medium.break-words,.pv-text-details__left-panel .text-body-medium');if(h)return textoDe(h)}
-  return ''}
+  var c=cartao1grau(th);return c?c.headline:''}
 
 /* ---------- lê a conversa: acha SUA mensagem 1, data dela, resposta, mensagem 2 ---------- */
 function analisar(th){
