@@ -97,11 +97,26 @@ function separarHeadline(h){
   var cargo=(partes.filter(function(p){return !/sicredi|confedera/i.test(p)})[0]||'').replace(/\s+(na|no|em|at)$/i,'');
   return {cargo:cargo,coop:coop}}
 
+/* ---------- diagnóstico: só nomes de classes, sem conteúdo das conversas ---------- */
+function cls(el){return el?(el.tagName.toLowerCase()+'.'+String(el.className&&el.className.baseVal!==undefined?el.className.baseVal:el.className).trim().split(/\s+/).slice(0,4).join('.')):'-'}
+function cadeia(el,n){var r=[];for(var i=0;i<n&&el&&el!==document.body;i++,el=el.parentElement)r.push(cls(el));return r.join(' < ')}
+function diagnostico(){
+  var o=['v3 '+location.pathname.replace(/\/in\/[^\/]+/,'/in/x').replace(/thread\/[^\/]+/,'thread/x')];
+  var ce=all('[contenteditable="true"]');o.push('editaveis: '+ce.length+' | '+ce.slice(0,3).map(function(e){return cls(e)+(vis(e)?'(vis)':'')}).join(' ; '));
+  var voce=all('li,div').filter(function(e){return e.children.length<40&&/^\s*Você:/m.test(textoDe(e))&&textoDe(e).length<300}).slice(-1)[0];o.push('item lista: '+cadeia(voce,5));
+  var m1=all('p,span,div').filter(function(e){return M1_MARK.test(textoDe(e))&&textoDe(e).length<1500&&!e.querySelector('p,div')})[0];o.push('msg1: '+cadeia(m1,7));
+  var hd=all('time,h3,li,span,div').filter(function(e){return !e.children.length&&ehCabecalho(textoDe(e))})[0];o.push('data: '+cadeia(hd,3)+' = '+(hd?textoDe(hd):''));
+  var exp=document.getElementById('experience');o.push('experience: '+(exp?cadeia(exp.closest('section'),2)+' li:'+all('li',exp.closest('section')).length:'nao'));
+  o.push('h1: '+cls(document.querySelector('h1'))+' | h2: '+all('h2').filter(vis).slice(0,3).map(cls).join(' ; '));
+  o.push('fila: '+all('li.msg-conversation-listitem,li.msg-conversations-container__convo-item').length+' | eventos: '+all('.msg-s-event-listitem').length+' | --other: '+all('.msg-s-event-listitem--other').length);
+  return o.join('\n')}
+function botaoDiag(b){var d=document.createElement('p');d.innerHTML='<small><a href="#" data-diag style="color:#7fd9ff">Não funcionou como esperado? Copiar diagnóstico</a> e mandar para o Claude.</small>';b.appendChild(d);
+  d.querySelector('[data-diag]').onclick=function(e){e.preventDefault();var t=diagnostico();var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();try{navigator.clipboard.writeText(t)}catch(x){}alert('Diagnóstico copiado. Cole na conversa com o Claude.\n\n'+t)}}
 /* ---------- painel ---------- */
 function painel(html){
   var b=document.createElement('div');b.id=ID;
   b.innerHTML='<style>#'+ID+'{position:fixed;z-index:2147483647;top:72px;right:24px;width:440px;max-height:80vh;overflow:auto;background:#0b1a2a;color:#eaf2f8;font:14px/1.45 system-ui,Segoe UI,Arial;border:1px solid #1fd17a;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.45);padding:16px}#'+ID+' h3{margin:0 0 8px;font-size:16px;color:#1fd17a}#'+ID+' label{display:block;margin:8px 0 2px;font-size:12px;color:#9fb3c8;text-transform:uppercase;letter-spacing:.04em}#'+ID+' input,#'+ID+' textarea,#'+ID+' select{width:100%;box-sizing:border-box;background:#11263b;color:#fff;border:1px solid #2b4560;border-radius:8px;padding:7px 9px;font:14px system-ui}#'+ID+' textarea{height:210px;resize:vertical}#'+ID+' .row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}#'+ID+' button{border:0;border-radius:9px;padding:9px 13px;font-weight:700;cursor:pointer}#'+ID+' .ok{background:#1fd17a;color:#062}#'+ID+' .sec{background:#1d3550;color:#eaf2f8}#'+ID+' .warn{background:#3b2a0b;border:1px solid #f5b84b;color:#ffd98a;padding:9px;border-radius:9px;margin:8px 0}#'+ID+' .bad{background:#3b0b12;border:1px solid #ff5a6e;color:#ffc2ca;padding:9px;border-radius:9px;margin:8px 0}#'+ID+' .x{position:absolute;top:8px;right:10px;background:none;color:#9fb3c8;font-size:18px;padding:4px}#'+ID+' small{color:#9fb3c8}</style><button class="x" data-x title="Fechar">×</button>'+html;
-  document.body.appendChild(b);b.querySelector('[data-x]').onclick=function(){b.remove()};return b}
+  document.body.appendChild(b);b.querySelector('[data-x]').onclick=function(){b.remove()};botaoDiag(b);return b}
 function finalizar(b,ed,obter){
   b.querySelector('[data-ins]').onclick=function(){
     var txt=obter();if(!txt)return;
@@ -209,8 +224,10 @@ var NO_PERFIL=/linkedin\.com\/in\//.test(location.href)||!!window.__ASSERTIVA_PE
 function analisarTemMensagens(th){return all('.msg-s-event-listitem',th).length>0}
 
 if(location.hostname.indexOf('linkedin.com')<0&&!window.__ASSERTIVA_TESTE){alert('Use este botão dentro do LinkedIn: na caixa de mensagens ou numa conversa aberta.');return}
+try{
 var FILA=marcarFila();
 if(conversa())return;
 if(fila(FILA))return;
-painel('<h3>Assistente Assertiva</h3><p>Abra <b>Mensagens</b> no LinkedIn e clique de novo:</p><ul><li>na <b>lista de conversas</b>: destaco quem precisa da mensagem 2;</li><li>numa <b>conversa aberta</b>: escrevo a mensagem 1 ou a 2.</li></ul><p><small>Para a mensagem 1 a partir do perfil, clique em <b>Mensagem</b> no perfil da pessoa e depois no botão.</small></p>');
+painel('<h3>Assistente Assertiva</h3><p>Abra <b>Mensagens</b> no LinkedIn e clique de novo:</p><ul><li>na <b>lista de conversas</b>: destaco quem precisa da mensagem 2;</li><li>numa <b>conversa aberta</b>: escrevo a mensagem 1 ou a 2.</li></ul><p><small>Para a mensagem 1, abra o <b>perfil</b> da pessoa e clique no botão lá.</small></p>');
+}catch(err){var t0='';try{t0=diagnostico()}catch(e2){}var msg='Assistente Assertiva: deu erro ('+(err&&err.message)+').\n\nO texto abaixo foi copiado: cole na conversa com o Claude.\n\n'+t0;try{var ta=document.createElement('textarea');ta.value='ERRO: '+(err&&err.message)+'\n'+t0;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()}catch(e3){}alert(msg)}
 })();
